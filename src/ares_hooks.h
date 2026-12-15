@@ -1349,6 +1349,9 @@ void small_read_rules(CCINIClass &ini);
 void small_read_type(TechnoTypeClass const &type, CCINIClass &ini);
 void small_type_removed(AbstractTypeClass const *type);
 bool start_unit_cost(int &cost);
+// ---- unlimited cameos (ares_cameolist.cpp; sidebar.cpp's calls are in ares_cameolist.h) ----
+void cameos_raw_loaded();
+
 int start_types_count(HouseClass const *house);
 TechnoTypeClass const *start_type(HouseClass const *house, int index);
 void start_no_base_unit(HouseClass const *house);

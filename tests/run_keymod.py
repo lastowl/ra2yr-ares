@@ -18,6 +18,7 @@ KEYMODE.INI, and plays skirmish map 0 in it. Its header is `; <field>: <value>` 
               the control run: the same orders with an empty KEYMODE.INI). Several expect lines: all must hold.
     reject:   <regex>   a line the run must not show
     control:  no        no control run (the expressions do not use c)
+    env:      NAME=VALUE ...   more environment for the run (e.g. RA2_NATIVE_SAVE_AT=450,X.SAV RA2_NATIVE_LOAD_AT=500,X.SAV)
 A run also fails when it does not reach its frames (a crash, a stall).
 
 Environment:
@@ -73,6 +74,9 @@ def run(case, work, with_case):
                HOME=os.path.join(work, 'home'), RA2_NATIVE_ARES='1', RA2_NATIVE_ARES_LOG='1',
                RA2_NATIVE_ORDERS=case.get('orders', ''),
                RA2_NATIVE_SETTINGS=os.path.join(work, 'settings'))
+    for pair in case.get('env', '').split():
+        name, _, value = pair.partition('=')
+        env[name] = value
     open(env['RA2_NATIVE_SETTINGS'], 'w').write('')
     frames = case.get('frames', '600')
     cmd = [os.path.join(app, 'Contents', 'MacOS', 'RA2'), '--game=yr', '--data-dir', data, '--run-to=frames',

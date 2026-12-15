@@ -8118,6 +8118,57 @@
    "old": "bool BuildingClass::Active_Click_With(ActionType action, ObjectClass * object, bool)\n{\n",
    "new": "bool BuildingClass::Active_Click_With(ActionType action, ObjectClass * object, bool)\n{\n\tif (ares::enabled && action == ACTION_ENTER && object != NULL && object->Fetch_RTTI() == RTTI_BUILDING && ares::urban_can_traverse(this, (BuildingClass const *)object)) {\n\t\tEventClass ares_event(Owner(), EventClass::ARCHIVE, TargetClass(&Map[object->Center_Coord().As_Cell()]), TargetClass(this));\n\t\tares_event.Type = ares::EVENT_TRENCH_REDIRECT;\n\t\tOutList.Add(ares_event);\n\t\treturn(true);\n\t}\n",
    "why": "Antares BuildingClass_ActionOnObject (0x443414, AresNetEvent::Handlers::RaiseTrenchRedirectClick): the click on the neighbouring trench sends Ares's TrenchRedirectClick event (the clicked cell, then the source building)."
+  },
+  {
+   "file": "src/sidebar.cpp",
+   "old": "#include \"sidebar.h\"\n",
+   "new": "#include \"sidebar.h\"\n#include \"ares_cameolist.h\"\n",
+   "why": "Unlimited cameos: the calls sidebar.cpp's Buildables rows make (ares_cameolist.h)."
+  },
+  {
+   "file": "src/sidebar.cpp",
+   "old": "\t\t\t\tmemmove(&Buildables[index], &Buildables[index+1], sizeof(Buildables[0])*((BuildableCount-index)-1));\n",
+   "new": "\t\t\t\tint shift = index; for(; shift < BuildableCount - 1; shift++) ares::strip_buildable(this, shift) = ares::strip_buildable(this, shift + 1);\n",
+   "why": "Antares Ext/Rules/Hooks.CameoList.cpp (RulesExt::TabCameos): the entries after a removed cameo move up one by one, past the game's 75 into the overflow store (ares_cameolist.cpp); the same result as the memmove for 75 or fewer."
+  },
+  {
+   "file": "src/sidebar.cpp",
+   "old": "\tBuildableCount = 0;\n\n\tint index = 0; for(; index < MAX_BUILDABLES; index++) {\n",
+   "new": "\tBuildableCount = 0;\n\tares::strip_clear(this);\n\n\tint index = 0; for(; index < MAX_BUILDABLES; index++) {\n",
+   "why": "Antares Ext/Rules/Hooks.CameoList.cpp (RulesExt::TabCameos): StripClass::Init_Clear empties the tab's overflow entries too (ares_cameolist.cpp)."
+  },
+  {
+   "file": "src/sidebar.cpp",
+   "old": "\tint index = 0; for(; index < MAX_BUILDABLES; index++) {\n\t\tif (Buildables[index].BuildableID == id) {\n",
+   "new": "\tint index = 0; for(; index < ares::strip_scan_count(this); index++) {\n\t\tif (Buildables[index].BuildableID == id) {\n",
+   "why": "Antares Ext/Rules/Hooks.CameoList.cpp (RulesExt::TabCameos): SidebarClass_FlashCameo (0x6AC6D9): the flash finds a cameo past the 75 (ares_cameolist.cpp)."
+  },
+  {
+   "file": "src/sidebar.cpp",
+   "regex": true,
+   "old": "BuildableCount (>=|<) MAX_BUILDABLES",
+   "new": "BuildableCount \\1 ares::strip_capacity(this)",
+   "why": "Antares Ext/Rules/Hooks.CameoList.cpp (RulesExt::TabCameos): StripClass_AddCameo_ReplaceItAll (0x6A8710), StripClass_GetTip_NoLimit (0x6A9304): a tab takes more than 75 cameos while Ares is on (ares::strip_capacity; 75 with Ares off)."
+  },
+  {
+   "file": "src/sidebar.cpp",
+   "regex": true,
+   "old": "\\bStrip->Buildables\\[([^\\]\\[]+)\\]",
+   "new": "ares::strip_buildable(Strip, \\1)",
+   "why": "Antares Ext/Rules/Hooks.CameoList.cpp (RulesExt::TabCameos): SelectClass_ProcessInput_* (0x6AAD2F..0x6AB92F): a cameo button reads its entry through the overflow store (ares_cameolist.cpp)."
+  },
+  {
+   "file": "src/sidebar.cpp",
+   "regex": true,
+   "old": "(?<![\\w.>])Buildables\\[([^\\]\\[]+)\\]",
+   "new": "ares::strip_buildable(this, \\1)",
+   "why": "Antares Ext/Rules/Hooks.CameoList.cpp (RulesExt::TabCameos): StripClass's entries past the game's 75 are in the overflow store (ares_cameolist.cpp; the first 75 stay in Buildables, which MouseClass saves raw)."
+  },
+  {
+   "file": "src/mouse.cpp",
+   "old": "\t\t\t\tSwizzle_Pointer(&Column[i].Buildables[j].Factory);\n\t\t\t}\n\t\t}\n",
+   "new": "\t\t\t\tSwizzle_Pointer(&Column[i].Buildables[j].Factory);\n\t\t\t}\n\t\t}\n\t\tares::cameos_raw_loaded();\n",
+   "why": "Antares Ext/Rules/Hooks.CameoList.cpp (RulesExt::TabCameos): SidebarClass_Load_InitCameosList (0x6A4FD8): the overflow store is emptied for the CAMO chunk to fill; with Ares off a tab keeps its first 75 (ares_cameolist.cpp)."
   }
  ]
 }

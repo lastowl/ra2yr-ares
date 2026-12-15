@@ -92,6 +92,7 @@ int technoart_load(SaveIn &in);
 int chronosphere_save(SaveOut &out);
 int chronosphere_load(SaveIn &in);
 void chronosphere_unstick();
+void cameos_after_load();   // ares_cameolist.cpp: a sidebar tab counts no more cameos than were brought back
 int hunter_save(SaveOut &out);
 int hunter_load(SaveIn &in);
 int super_save(SaveOut &out);
@@ -122,6 +123,8 @@ int bugfix2_load(SaveIn &in);
 int small_save(SaveOut &out);
 int small_load(SaveIn &in);
 int technohooks_load(SaveIn &in);
+int cameos_save(SaveOut &out);
+int cameos_load(SaveIn &in);
 int degrade_save(SaveOut &out);
 int degrade_load(SaveIn &in);
 bool save_logging();

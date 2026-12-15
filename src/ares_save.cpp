@@ -377,6 +377,7 @@ Module const modules[] = {
     {"FREE", 1, bugfix2_save, bugfix2_load},
     {"SMAL", 1, small_save, small_load},
     {"DEGR", 1, degrade_save, degrade_load},
+    {"CAMO", 1, cameos_save, cameos_load},
 };
 int const module_count = (int)(sizeof modules / sizeof *modules);
 }  // namespace
@@ -419,6 +420,7 @@ void load_state(IStorage *storage)
     if (FAILED(storage->OpenStream(L"ARES", NULL, STGM_READ | STGM_SHARE_EXCLUSIVE, 0, &stream)) || !stream) {
         if (save_logging()) fprintf(stderr, "ares: load: no ARES stream (an older save or one made without Ares)\n");
         chronosphere_unstick();
+        cameos_after_load();
         return;
     }
     unsigned char *data = nullptr;
@@ -440,6 +442,7 @@ void load_state(IStorage *storage)
         fprintf(stderr, "ares: load: the ARES stream is not one (%u bytes): Ares state not restored\n", (unsigned)size);
         free(data);
         chronosphere_unstick();
+        cameos_after_load();
         return;
     }
     SaveIn head(data + 4, 4, 0);
@@ -478,5 +481,6 @@ void load_state(IStorage *storage)
     }
     free(data);
     if (!chrono_seen) chronosphere_unstick();
+    cameos_after_load();
 }
 }  // namespace ares
