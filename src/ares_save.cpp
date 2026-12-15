@@ -374,6 +374,7 @@ Module const modules[] = {
     {"BFIX", 1, bldfix_save, bldfix_load},
     {"URBN", 1, urban_save, urban_load},
     {"TGUN", 1, technohooks_save, technohooks_load},
+    {"FREE", 1, bugfix2_save, bugfix2_load},
     {"DEGR", 1, degrade_save, degrade_load},
 };
 int const module_count = (int)(sizeof modules / sizeof *modules);

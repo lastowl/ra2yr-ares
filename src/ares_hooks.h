@@ -34,7 +34,7 @@ class AnimClass;
 
 class AircraftClass;
 class TemporalClass;
-class LocomotionClass;
+class HoverLocomotionClass;
 class FacingClass;
 class ParticleSystemTypeClass;
 class UnitClass;
@@ -339,6 +339,7 @@ void visual_read_weapon(WeaponTypeClass &weapon, CCINIClass &ini);
 void visual_weapon_removed(WeaponTypeClass const *weapon);
 void weapon_rad_beam(WeaponTypeClass const *weapon, RadBeam *beam);
 void ebolt_created(EBolt *bolt, WeaponTypeClass const *weapon);
+bool ebolt_fire_particles(EBolt const *bolt, Coord const &end);
 void ebolt_removed(EBolt const *bolt);
 bool ebolt_draw_arcs(EBolt const *bolt, Coord const *starts, Coord const *ends, int color, int start_depth, int end_depth);
 void visual_read_warhead(WarheadTypeClass &warhead, CCINIClass &ini);
@@ -534,6 +535,8 @@ void warhead_unit_lost(TechnoClass const *techno, WarheadTypeClass const *warhea
 void temporal_unit_lost(TechnoClass *owner, TechnoClass *target);
 bool unit_lost_suppressed(TechnoClass const *techno);
 bool warhead_die_sound(WarheadTypeClass const *warhead, Coord const &coord);
+bool warhead_voice_die(WarheadTypeClass const *warhead, Coord const &coord);
+bool warhead_culls(WarheadTypeClass const *warhead, TechnoClass const *attacker, ObjectClass const *victim);
 void warhead_relative_damage(WarheadTypeClass const *warhead, ObjectClass *victim, int &damage);
 bool warhead_perma_mc(WarheadTypeClass const *warhead, HouseClass *owner, AbstractClass *target);
 int temporal_warp(TechnoClass *owner, TechnoClass *target);
@@ -1040,6 +1043,8 @@ void bldfix_sensor_update(BuildingClass *building);
 void bldfix_sensor_announce(TechnoClass *techno, int detected);
 void bldfix_toggle_power(BuildingClass *building, bool on);
 bool bldfix_has_power(BuildingClass *building);
+bool bldfix_power_off_shown(TechnoClass const *techno);
+void bldfix_draw_power_off(TechnoClass const *techno, Rect const &clip, bool wrench);
 int bldfix_repair_reload(BuildingClass *building);
 void bldfix_building_lost(BuildingClass const *building);
 void bldfix_kick_out_hospital(BuildingClass *building);
@@ -1091,7 +1096,7 @@ bool visceroid_merge(UnitClass *unit);
 // ares_locos.cpp: hover DeployToLand, idle hovers, DeployDir, DigIn/DigOut sounds and anims.
 void locos_read_type(TechnoTypeClass const &type, CCINIClass &ini);
 void locos_type_removed(AbstractTypeClass const *type);
-bool hover_deploy_to_land(LocomotionClass *loco, FootClass *linked);
+bool hover_deploy_to_land(HoverLocomotionClass *loco, FootClass *linked);
 void hover_move_to(FootClass *linked);
 void hover_stop_if_idle(FootClass *linked);
 bool unit_deploy_turning(UnitClass *unit);
@@ -1100,6 +1105,13 @@ void tunnel_dig(FootClass *linked, bool dig_in, bool anim);
 // ares_bugfix2.cpp
 int pip_parse(char const *text, int fallback, char const *section, char const *entry);
 bool clip_fill(int &x, int &y, int &width, int &height, int surface_width, int surface_height);
+// ares_commands.cpp
+void commands_register();
+bool commands_fps_on();
+void commands_draw_fps();
+bool building_free_units_once(BuildingClass *building);
+void bugfix2_techno_removed(TechnoClass const *techno);
+void bugfix2_after_load();
 void storage_type_removed(AbstractTypeClass const *type);
 float house_give_tiberium(HouseClass *house, float amount, int slot);
 void deposit_tiberium(TechnoClass *refinery, float amount, float bonus, int slot);

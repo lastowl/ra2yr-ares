@@ -18,8 +18,10 @@
 //   Mental Omega: 18/7/7 weapons (healing and repair beams, radiation beams).
 //   [Warhead] Ripple.Radius= (or IonCannon.Ripple=, which wins): a hit starts the Ion Cannon's ripple
 //   shockwave (no beam, no damage) that lasts min(79, Ripple.Radius + 1) frames. Mental Omega: 29.
+//   [Weapon] Bolt.ParticleSystem= (default [AudioVisual] DefaultSparkSystem; none: no sparks): the particle
+//   system an electric bolt makes where it ends, owned by the firer (Antares EBolt_Fire_Particles 0x4C2AFF).
 // Not ported: Parachute.Anim on countries and sides (Mental Omega sets none; [General]Parachute stays the
-// fallback), Beam.IsHouseColor and Bolt.ParticleSystem (none), IonCannon= and its .Blast/.Beam/.Warhead/
+// fallback), Beam.IsHouseColor (none), IonCannon= and its .Blast/.Beam/.Warhead/
 // .Damage/.Rock (none), and a ripple from a GenericWarhead superweapon. The ripples' and bolts' table is
 // not saved: after a load a ripple runs its full 79 frames, a live bolt its default colours.
 #include "always.h"
@@ -35,6 +37,8 @@
 #include "_rules.h"
 #include "radbeam.h"
 #include "ebolt.h"
+#include "partsys.h"
+#include "psystype.h"
 #include "ionblast.h"
 #include "tactical.h"
 #include "_tactica.h"
@@ -62,6 +66,8 @@ struct WeaponVisual {
     RGBClass bolt_color[3];
     bool bolt_disable[3] = {false, false, false};
     bool bolt_set = false;  // any Bolt.* key given
+    bool bolt_particles_set = false;
+    ParticleSystemTypeClass const *bolt_particles = nullptr;
 };
 struct WarheadVisual { int ripple = 0; };
 struct BoltLink { WeaponVisual const *weapon = nullptr; };
@@ -141,6 +147,7 @@ void visual_read_weapon(WeaponTypeClass &weapon, CCINIClass &ini)
     static char const *const color_keys[3] = {"Bolt.Color1", "Bolt.Color2", "Bolt.Color3"};
     static char const *const disable_keys[3] = {"Bolt.Disable1", "Bolt.Disable2", "Bolt.Disable3"};
     bool any = has(ini, section, "Beam.Color") || has(ini, section, "Beam.Duration") || has(ini, section, "Beam.Amplitude");
+    any = any || has(ini, section, "Bolt.ParticleSystem");
     for (int i = 0; i < 3 && !any; ++i) any = has(ini, section, color_keys[i]) || has(ini, section, disable_keys[i]);
     if (!any) return;
     WeaponVisual &v = *weapons.find_or_make(&weapon);
@@ -152,8 +159,15 @@ void visual_read_weapon(WeaponTypeClass &weapon, CCINIClass &ini)
         if (read_rgb(ini, section, color_keys[i], v.bolt_color[i])) v.bolt_color_set[i] = true;
         if (has(ini, section, disable_keys[i])) v.bolt_disable[i] = ini.Get_Bool(section, disable_keys[i], v.bolt_disable[i]);
     }
+    if (has(ini, section, "Bolt.ParticleSystem")) {
+        char text[64];
+        ini.Get_String(section, "Bolt.ParticleSystem", "", text, sizeof text);
+        v.bolt_particles_set = true;
+        v.bolt_particles = (!text[0] || !strcasecmp(text, "none") || !strcasecmp(text, "<none>"))
+            ? nullptr : ParticleSystemTypeClass::Find_Or_Make(text);
+    }
     v.bolt_set = v.bolt_color_set[0] || v.bolt_color_set[1] || v.bolt_color_set[2] || v.bolt_disable[0] ||
-                 v.bolt_disable[1] || v.bolt_disable[2];
+                 v.bolt_disable[1] || v.bolt_disable[2] || v.bolt_particles_set;
 }
 
 void visual_weapon_removed(WeaponTypeClass const *weapon) { weapons.remove(weapon); }
@@ -187,6 +201,21 @@ void ebolt_created(EBolt *bolt, WeaponTypeClass const *weapon)
         ++logged;
         fprintf(stderr, "ares: %s electric bolt with custom arcs\n", weapon->Name());
     }
+}
+
+// EBolt::Fire's sparks (Antares EBolt_Fire_Particles 0x4C2AFF): true when the weapon's Bolt.ParticleSystem=
+// decided them (made here, or none).
+bool ebolt_fire_particles(EBolt const *bolt, Coord const &end)
+{
+    BoltLink const *link = bolt ? bolts.find(bolt) : nullptr;
+    if (!link || !link->weapon || !link->weapon->bolt_particles_set) return false;
+    ParticleSystemTypeClass const *type = link->weapon->bolt_particles;
+    if (type) new ParticleSystemClass(type, end, NULL, bolt->Owner, COORD_NONE, NULL);
+    if (log_on()) {
+        ++logged;
+        fprintf(stderr, "ares: electric bolt particles %s\n", type ? type->Name() : "none");
+    }
+    return true;
 }
 
 // EBolt::~EBolt (Antares EBolt_DTOR). Called whether or not Ares is on: the table is empty when off.

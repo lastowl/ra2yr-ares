@@ -18,7 +18,9 @@
 //   Type=ForceShield: Protect.Duration, Protect.PowerOutage, Protect.PlayFadeSoundTime.
 //   Type=DropPod: DropPod.Types/Minimum/Maximum/Veterancy ([General] DropPodTypes/Minimum/Maximum), [General]
 //     DropPodTrailer.
-//   Type=Battery: Battery.Overpower (the listed buildings are overpowered while the battery drains).
+//   Type=Battery: Battery.Overpower (the listed buildings are overpowered while the battery drains),
+//     Battery.KeepOnline (the listed buildings stay online through low power and without being switched on),
+//     Battery.Power (power added to the house's output, or its drain when negative).
 //   Type=UnitDelivery: Deliver.Owner.
 //   Type=GeneticMutator: Mutate.Explosion, Mutate.IgnoreCyborg, Mutate.IgnoreNotHuman, Mutate.KillNatural (with
 //     SW.Damage, SW.Warhead, SW.Range, SW.AffectsHouse/Target).
@@ -157,6 +159,8 @@ struct SwExt {
     double pod_veterancy = 2.0;
     // Battery
     BuildingTypeClass const *overpower[LIST_MAX]; int overpower_count = 0;
+    BuildingTypeClass const *keep_online[LIST_MAX]; int keep_online_count = 0;
+    int battery_power = 0;
     // UnitDelivery
     Owner deliver_owner = OWN_DEFAULT;
     // GeneticMutator
@@ -728,6 +732,16 @@ void swtypes_read_super(SuperWeaponTypeClass &type, CCINIClass &ini)
                 if (i >= 0 && i < BuildingTypes.Count()) ext.overpower[ext.overpower_count++] = BuildingTypes[i];
             }
         }
+        if (ini.Get_String(section, "Battery.KeepOnline", "", text, sizeof text) && text[0]) {
+            ext.keep_online_count = 0;
+            for (char *name = strtok(text, ", \t"); name && ext.keep_online_count < LIST_MAX; name = strtok(NULL, ", \t")) {
+                int i = BuildingTypeClass::From_Name(name);
+                if (i >= 0 && i < BuildingTypes.Count()) ext.keep_online[ext.keep_online_count++] = BuildingTypes[i];
+            }
+        }
+        ext.battery_power = ini.Get_Int(section, "Battery.Power", ext.battery_power);
+        SWLOG("ares: [%s] battery power %d, keeps %d online, overpowers %d\n", section, ext.battery_power,
+            ext.keep_online_count, ext.overpower_count);
         break;
     case K_GENETIC:
         if (ini.Get_String(section, "Mutate.Explosion", "", text, sizeof text) && text[0]) {
@@ -1388,6 +1402,7 @@ bool swtypes_effect(SuperWeaponTypeClass const *type, HouseClass *house, Cell co
     if (!ext) return false;
     if (ext->kind == K_BATTERY) {
         SWLOG("ares: [%s] battery on for %s\n", type->Name(), ((AbstractTypeClass const *)house->Class)->Name());
+        house->RecalcPower = true;
         return true;
     }
     if (ext->kind != K_DROPPOD) return false;
@@ -1457,6 +1472,47 @@ bool swtypes_battery_overpowered(BuildingClass const *building)
         for (int k = 0; k < ext->overpower_count; ++k) if (ext->overpower[k] == building->Class) return true;
     }
     return false;
+}
+
+// The house's active batteries (Antares HouseExt BatteriesActive): each drains its charge.
+template <typename F> static void each_active_battery(HouseClass const *house, F f)
+{
+    if (!house) return;
+    for (int i = 0; i < house->SuperWeapon.Count(); ++i) {
+        SuperClass const *super = house->SuperWeapon[i];
+        if (!super || !super->IsPresent || super->ChargeDrainState != SuperClass::FIRESTORM_ON) continue;
+        SwExt const *ext = exts.find(super->Class);
+        if (ext && ext->kind == K_BATTERY) f(*ext);
+    }
+}
+
+// BuildingClass::IsPowerOnline (Antares BuildingClass_IsPowerOnline_KeepOnline 0x4555D5): a building in an
+// active battery's Battery.KeepOnline needs no overpowerers to stay online when switched off or low on power.
+bool swtypes_battery_keeps_online(BuildingClass const *building)
+{
+    bool kept = false;
+    each_active_battery(building->House, [&](SwExt const &ext) {
+        for (int k = 0; k < ext.keep_online_count; ++k) if (ext.keep_online[k] == building->Class) kept = true;
+    });
+    return kept;
+}
+
+// HouseClass::Recalc_Power_Drain (Antares HouseClass_UpdatePower_Auxiliary 0x508C7F): the active batteries'
+// Battery.Power is where the house's output (or, negative, its drain) starts.
+int swtypes_battery_power(HouseClass const *house)
+{
+    int power = 0;
+    each_active_battery(house, [&](SwExt const &ext) { power += ext.battery_power; });
+    return power;
+}
+
+// A battery switched off (ares_firestorm.cpp's deactivation sites): the house's power is counted again.
+void swtypes_battery_off(SuperClass &super)
+{
+    SwExt const *ext = super.Class ? exts.find(super.Class) : nullptr;
+    if (!ext || ext->kind != K_BATTERY || !super.House) return;
+    super.House->RecalcPower = true;
+    SWLOG("ares: [%s] battery off for %s\n", super.Class->Name(), ((AbstractTypeClass const *)super.House->Class)->Name());
 }
 
 // UnitDelivery's owner (Deliver.Owner; HouseExt::GetHouseKind without random).

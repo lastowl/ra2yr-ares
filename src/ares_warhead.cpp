@@ -5,13 +5,19 @@
 // Copyright (c) 2008+, All Ares Contributors.
 //   AffectsEnemies=no: enemies are not hurt (as AffectsAllies=no spares allies); AffectsOwner= (default:
 //   AffectsAllies): the firer's own; PreventScatter=yes (default [CombatDamage] Warhead.PreventScatter):
-//   a hit does not scatter the victim; InfDeathAnim=: the animation a human infantry dies in.
+//   a hit does not scatter the victim; InfDeathAnim=: the animation a human infantry dies in;
+//   BridgeAbsoluteDestroyer= (default: the [CombatDamage] IonCannonWarhead only): a Wall=yes hit always damages
+//   a bridge (and retries a failed one, Ext/WarheadType/Hooks.Damage.cpp DamageArea_BridgeAbsoluteDestroyer*).
+#include <stdio.h>
+#include <stdlib.h>
 #include "always.h"
 #include "ccini.h"
 #include "animtype.h"
 #include "house.h"
 #include "techno.h"
 #include "warhead.h"
+#include "rules.h"
+#include "_rules.h"
 #include "ext_map.h"
 #include "ares_hooks.h"
 
@@ -22,6 +28,7 @@ struct WarheadMore {
     int affects_owner = -1;    // -1: AffectsAllies
     int prevent_scatter = -1;  // -1: [CombatDamage] Warhead.PreventScatter
     AnimTypeClass *inf_death_anim = nullptr;
+    int bridge_destroyer = -1; // -1: the IonCannonWarhead
 };
 ExtMap<WarheadTypeClass, WarheadMore> exts;
 bool prevent_scatter_default = false;
@@ -44,6 +51,20 @@ void warhead_read_more(WarheadTypeClass &warhead, CCINIClass &ini)
     char text[64];
     if (ini.Get_String(section, "InfDeathAnim", "", text, sizeof text) && text[0])
         ext.inf_death_anim = AnimTypeClass::Find_Or_Make(text);
+    ext.bridge_destroyer = read_tristate(ini, section, "BridgeAbsoluteDestroyer", ext.bridge_destroyer);
+}
+
+// Explosion_Damage's bridge damage: whether the hit destroys bridges regardless of [General] BridgeStrength.
+bool warhead_bridge_absolute(WarheadTypeClass const *warhead)
+{
+    WarheadMore *ext = warhead ? exts.find(warhead) : nullptr;
+    bool absolute = ext && ext->bridge_destroyer >= 0 ? ext->bridge_destroyer != 0 : warhead == Rule->IonCannonWarhead;
+    static int logged = 0;
+    if (absolute && warhead != Rule->IonCannonWarhead && logged < 4 && getenv("RA2_NATIVE_ARES_LOG")) {
+        ++logged;
+        fprintf(stderr, "ares: %s BridgeAbsoluteDestroyer\n", warhead->Name());
+    }
+    return absolute;
 }
 
 void warhead_more_removed(WarheadTypeClass const *warhead) { exts.remove(warhead); }

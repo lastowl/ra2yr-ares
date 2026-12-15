@@ -732,9 +732,16 @@ bool house_fix_side_index(HouseClass *house)
 
 void aux_power_apply(HouseClass *house)
 {
+    // Antares AuxPower: the triggers' and scripts' plus each active battery's Battery.Power (ares_swtypes.cpp).
     HouseState const *state = houses.find(house);
-    if (!state || !state->aux_power) return;
-    int power = state->aux_power;
+    int const battery = swtypes_battery_power(house);
+    int power = (state ? state->aux_power : 0) + battery;
+    if (!power) return;
+    static int told = 0;
+    if (battery && told < 4 && getenv("RA2_NATIVE_ARES_LOG")) {
+        ++told;
+        fprintf(stderr, "ares: %s auxiliary power %d (batteries %d)\n", ((AbstractTypeClass const *)house->Class)->Name(), power, battery);
+    }
     house->Power = power > 0 ? power : 0;
     house->Drain = power < 0 ? -power : 0;
 }

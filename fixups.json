@@ -5061,7 +5061,7 @@
   {
    "file": "src/techno.cpp",
    "old": "\tares::trigger_techno_removed(this);\n",
-   "new": "\tares::trigger_techno_removed(this);\n\tares::tunnel_techno_removed(this);\n\tares::bldfix_building_removed(this);\n\tares::urban_building_removed(this);\n\tares::gunner_techno_removed(this);\n",
+   "new": "\tares::trigger_techno_removed(this);\n\tares::tunnel_techno_removed(this);\n\tares::bldfix_building_removed(this);\n\tares::urban_building_removed(this);\n\tares::gunner_techno_removed(this);\n\tares::bugfix2_techno_removed(this);\n",
    "why": "Antares HouseExt InvalidatePointer (a passenger gone leaves its tunnel hold, ares_tunnel.cpp) and BuildingExt's per-building data dropped (ares_bldfix.cpp)."
   },
   {
@@ -7734,6 +7734,264 @@
    "old": "\t\t\t\tif (Techno_Type_Class()->DamageParticleSystems[index]->BehavesLike == 0) {",
    "new": "\t\t\t\tif (!ares::enabled && Techno_Type_Class()->DamageParticleSystems[index]->BehavesLike == 0) {",
    "why": "DamageSmokeParticleSystems=, as above: the game's list only without Ares."
+  },
+  {
+   "file": "src/hover.cpp",
+   "old": "// FUNCTION: GAMEMD 0x00513C20\n",
+   "new": "#include \"ares_hooks.h\"\n// FUNCTION: GAMEMD 0x00513C20\n",
+   "why": "The Ares calls (ares/src/ares_hooks.h) declared for this unit (ares_locos.cpp)."
+  },
+  {
+   "file": "src/hover.cpp",
+   "old": "\t\tif (BASECLASS::Is_Powered()) {",
+   "new": "\t\tif (BASECLASS::Is_Powered() && !(ares::enabled && LinkedTo->InAir)) {",
+   "why": "Antares HoverLocomotionClass_UpdateHover_DeployToLand (0x513EAA): a hover unit landing to deploy gets no lift (ares_locos.cpp)."
+  },
+  {
+   "file": "src/hover.cpp",
+   "old": "\tif (Is_Moving_Now() && (Frame % 10) == 0) {",
+   "new": "\tif ((ares::enabled ? ares::hover_deploy_to_land(this, LinkedTo) : Is_Moving_Now()) && (Frame % 10) == 0) {",
+   "why": "Antares HoverLocomotionClass_ILocomotion_Process_DeployToLand (0x514A21): a DeployToLand hover unit in the air stops, turns and comes down (ares_locos.cpp)."
+  },
+  {
+   "file": "src/hover.cpp",
+   "old": "\tDestinationCoord = to;\n\tif (LinkedTo->IsParalyzed()) {\n\t\treturn;\n\t}",
+   "new": "\tDestinationCoord = to;\n\tif (LinkedTo->IsParalyzed()) {\n\t\tif (ares::enabled) ares::hover_stop_if_idle(LinkedTo);\n\t\treturn;\n\t}",
+   "why": "Antares HoverLocomotionClass_ILocomotion_MoveTo (0x514F60): a hover unit without a destination stops (ares_locos.cpp)."
+  },
+  {
+   "file": "src/hover.cpp",
+   "old": "\tDestinationCoord.Z = Map.Get_Height_GL(DestinationCoord);\n",
+   "new": "\tif (ares::enabled) ares::hover_move_to(LinkedTo);\n\tDestinationCoord.Z = Map.Get_Height_GL(DestinationCoord);\n",
+   "why": "Antares HoverLocomotionClass_ILocomotion_MoveTo_DeployToLand (0x514DFE): a DeployToLand hover unit told to move is no longer landing (ares_locos.cpp)."
+  },
+  {
+   "file": "src/hover.cpp",
+   "old": "\t\t\tStart();\n\t\t}\n\t}\n}\n\n// FUNCTION: GAMEMD 0x00514F70",
+   "new": "\t\t\tStart();\n\t\t}\n\t}\n\tif (ares::enabled) ares::hover_stop_if_idle(LinkedTo);\n}\n\n// FUNCTION: GAMEMD 0x00514F70",
+   "why": "Antares HoverLocomotionClass_ILocomotion_MoveTo (0x514E97, 0x514F60): as above, after the move is set up (ares_locos.cpp)."
+  },
+  {
+   "file": "src/hover.cpp",
+   "old": "\t\tStart_Of_Move(0);\n\t\tWhile_Moving(true);\n\t}\n}",
+   "new": "\t\tStart_Of_Move(0);\n\t\tWhile_Moving(true);\n\t\tif (ares::enabled) ares::hover_stop_if_idle(LinkedTo);\n\t}\n}",
+   "why": "Antares HoverLocomotionClass_sub_515ED0 (0x516305): as above (ares_locos.cpp)."
+  },
+  {
+   "file": "src/jumpjet.cpp",
+   "old": "// FUNCTION: GAMEMD 0x0054AC40\n",
+   "new": "#include \"ares_hooks.h\"\n// FUNCTION: GAMEMD 0x0054AC40\n",
+   "why": "The Ares calls (ares/src/ares_hooks.h) declared for this unit (ares_locos.cpp)."
+  },
+  {
+   "file": "src/jumpjet.cpp",
+   "old": "\tif (foot != NULL && foot->Fetch_RTTI() == RTTI_UNIT && ((UnitClass *)foot)->Class->IsSimpleDeployer && !LinkedTo->IsAttackedByLocomotor) {\n\t\tif (Facing.Current() != DirType((Dir256)Rule->DeployDir)) {",
+   "new": "\tif (ares::enabled) ares::jumpjet_deploy_facing(Facing, LinkedTo);\n\telse if (foot != NULL && foot->Fetch_RTTI() == RTTI_UNIT && ((UnitClass *)foot)->Class->IsSimpleDeployer && !LinkedTo->IsAttackedByLocomotor) {\n\t\tif (Facing.Current() != DirType((Dir256)Rule->DeployDir)) {",
+   "why": "Antares JumpjetLocomotionClass_State4_54C550_DeployDir (0x54C767): a jumpjet with a DeployingAnim= lands at its DeployDir= (ares_locos.cpp)."
+  },
+  {
+   "file": "src/unit.cpp",
+   "old": "\t\t} else if (!InAir) {\n\t\t\tif (Class->DeployingAnim != NULL) {\n\t\t\t\tif (DeployAnim == NULL) {",
+   "new": "\t\t} else if (!InAir && !(ares::enabled && DeployAnim == NULL && ares::unit_deploy_turning(this))) {\n\t\t\tif (Class->DeployingAnim != NULL) {\n\t\t\t\tif (DeployAnim == NULL) {",
+   "why": "Antares UnitClass_SimpleDeploy_Facing (0x739B8A): a unit with a DeployingAnim= turns to its DeployDir= before it deploys (ares_locos.cpp)."
+  },
+  {
+   "file": "src/tunnel.cpp",
+   "old": "\t\t\tState = STATE_DIGGING_IN;\n\t\t\tVocClass::PlayAt(Rule->DigSound, LinkedTo->PositionCoord, NULL);\n\t\t\tnew AnimClass(Rule->Dig, LinkedTo->PositionCoord);",
+   "new": "\t\t\tState = STATE_DIGGING_IN;\n\t\t\tif (ares::enabled) ares::tunnel_dig(LinkedTo, true, true); else {\n\t\t\tVocClass::PlayAt(Rule->DigSound, LinkedTo->PositionCoord, NULL);\n\t\t\tnew AnimClass(Rule->Dig, LinkedTo->PositionCoord); }",
+   "why": "Antares TunnelLocomotionClass_ILocomotion_Process_Dig (0x728EF0) / _sub_7291F0_Dig (0x7292CF): DigInSound=, DigInAnim= (ares_locos.cpp)."
+  },
+  {
+   "file": "src/tunnel.cpp",
+   "old": "\t\tState = STATE_DUG_IN;\n\t\tVocClass::PlayAt(Rule->DigSound, LinkedTo->PositionCoord, NULL);\n\t\tnew AnimClass(Rule->Dig, LinkedTo->PositionCoord);",
+   "new": "\t\tState = STATE_DUG_IN;\n\t\tif (ares::enabled) ares::tunnel_dig(LinkedTo, true, true); else {\n\t\tVocClass::PlayAt(Rule->DigSound, LinkedTo->PositionCoord, NULL);\n\t\tnew AnimClass(Rule->Dig, LinkedTo->PositionCoord); }",
+   "why": "Antares TunnelLocomotionClass_sub_729370_Dig (0x7293DA): DigInSound=, DigInAnim= (ares_locos.cpp)."
+  },
+  {
+   "file": "src/tunnel.cpp",
+   "old": "\t\t\tif (LinkedTo->HeightAGL > -50) {\n\t\t\t\tVocClass::PlayAt(Rule->DigSound, LinkedTo->PositionCoord, NULL);\n\t\t\t}",
+   "new": "\t\t\tif (LinkedTo->HeightAGL > -50) {\n\t\t\t\tif (ares::enabled) ares::tunnel_dig(LinkedTo, false, false); else\n\t\t\t\tVocClass::PlayAt(Rule->DigSound, LinkedTo->PositionCoord, NULL);\n\t\t\t}",
+   "why": "Antares TunnelLocomotionClass_sub_729580_Dig (0x7297C4): DigOutSound= (ares_locos.cpp)."
+  },
+  {
+   "file": "src/tunnel.cpp",
+   "old": "\t\tif (height <= -50 && LinkedTo->HeightAGL > -50) {\n\t\t\tVocClass::PlayAt(Rule->DigSound, LinkedTo->PositionCoord, NULL);\n\t\t\tnew AnimClass(Rule->Dig, LinkedTo->PositionCoord);",
+   "new": "\t\tif (height <= -50 && LinkedTo->HeightAGL > -50) {\n\t\t\tif (ares::enabled) ares::tunnel_dig(LinkedTo, false, true); else {\n\t\t\tVocClass::PlayAt(Rule->DigSound, LinkedTo->PositionCoord, NULL);\n\t\t\tnew AnimClass(Rule->Dig, LinkedTo->PositionCoord); }",
+   "why": "Antares TunnelLocomotionClass_sub_7298F0_Dig (0x7299A9): DigOutSound=, DigOutAnim= (ares_locos.cpp)."
+  },
+  {
+   "file": "src/ccini.cpp",
+   "old": "\t\t\treturn(_pips[index].Type);\n\t\t}\n\t}\n\treturn(PIP_GREEN);",
+   "new": "\t\t\treturn(_pips[index].Type);\n\t\t}\n\t}\n\tif (ares::enabled) return((PipEnum)ares::pip_parse(buffer, defvalue, section, entry));\n\treturn(PIP_GREEN);",
+   "why": "Antares INIClass_GetPipIdx (0x4748A0): a pip given as a number; an unknown name keeps the default (ares_bugfix2.cpp)."
+  },
+  {
+   "file": "src/droppod.cpp",
+   "old": "\t\t\t\t\tVocClass::PlayAt(weapon->Sound.Pick(NonCriticalRandomNumber), coord, NULL);",
+   "new": "\t\t\t\t\tif (!ares::enabled || weapon->Sound.Count() > 0) VocClass::PlayAt(weapon->Sound.Pick(NonCriticalRandomNumber), coord, NULL);",
+   "why": "Antares DropPodLocomotionClass_ILocomotion_Process_Report (0x4B5F9E): no pick from an empty Report= list (ares_bugfix2.cpp)."
+  },
+  {
+   "file": "src/ownrdraw.cpp",
+   "old": "void __fastcall ODFillRectTrans(Rect * rect, Surface * surface, unsigned short color, int alpha)\n{\n",
+   "new": "void __fastcall ODFillRectTrans(Rect * rect, Surface * surface, unsigned short color, int alpha)\n{\n\tif (ares::enabled && !ares::clip_fill(rect->X, rect->Y, rect->Width, rect->Height, surface->Get_Width(), surface->Get_Height())) return;\n",
+   "why": "Antares DSurface_FillRectWithColor (0x621B80; #954): the rectangle is clipped to the surface (ares_bugfix2.cpp)."
+  },
+  {
+   "file": "src/objtype.cpp",
+   "old": "\t\tdelete [] (SHPReference *)ObjectTypeClass::SelectShapes;",
+   "new": "\t\tif (ares::enabled) delete [] (char *)ObjectTypeClass::SelectShapes; else\n\t\tdelete [] (SHPReference *)ObjectTypeClass::SelectShapes;",
+   "why": "Antares ObjectTypeClass_UnloadPipsSHP (0x5F77F0): a loose file's buffer is freed as the bytes it was loaded into (ares_bugfix2.cpp)."
+  },
+  {
+   "file": "src/objtype.cpp",
+   "old": "\t\tdelete [] (SHPReference *)ObjectTypeClass::PipShapes;",
+   "new": "\t\tif (ares::enabled) delete [] (char *)ObjectTypeClass::PipShapes; else\n\t\tdelete [] (SHPReference *)ObjectTypeClass::PipShapes;",
+   "why": "As above."
+  },
+  {
+   "file": "src/objtype.cpp",
+   "old": "\t\tdelete [] (SHPReference *)ObjectTypeClass::Pip2Shapes;",
+   "new": "\t\tif (ares::enabled) delete [] (char *)ObjectTypeClass::Pip2Shapes; else\n\t\tdelete [] (SHPReference *)ObjectTypeClass::Pip2Shapes;",
+   "why": "As above."
+  },
+  {
+   "file": "src/objtype.cpp",
+   "old": "\t\tdelete [] (SHPReference *)ObjectTypeClass::TalkBubbleShapes;",
+   "new": "\t\tif (ares::enabled) delete [] (char *)ObjectTypeClass::TalkBubbleShapes; else\n\t\tdelete [] (SHPReference *)ObjectTypeClass::TalkBubbleShapes;",
+   "why": "As above."
+  },
+  {
+   "file": "src/house.cpp",
+   "old": "\t\tlinked = SuperWeapon[super->Class->PreDependent];",
+   "new": "\t\tlinked = ares::enabled && ares::chrono_last_sphere(this) ? ares::chrono_last_sphere(this) : SuperWeapon[super->Class->PreDependent];",
+   "why": "Antares HouseClass_SWFire_PreDependent (0x4FAE72): a PostClick superweapon's predependent is the ChronoSphere the house fired last, not the PreDependent= type's slot (ares_chronosphere.cpp)."
+  },
+  {
+   "file": "src/house.cpp",
+   "old": "\tif (!Class->IsMultiplayPassive && !IsHuman && super != NULL && super->Class->AIDefendAgainst) {",
+   "new": "\tif (!Class->IsMultiplayPassive && !IsHuman && super != NULL && !(ares::enabled && super->IsReady) && super->Class->AIDefendAgainst) {",
+   "why": "Antares HouseClass_SWDefendAgainst_Aborted (0x4FAF2A): the computer does not pull back to defend against a superweapon whose launch was aborted (it is still ready)."
+  },
+  {
+   "file": "src/house.cpp",
+   "old": "\t\t\tvalue = Random_Pick(0, best + 10);",
+   "new": "\t\t\tif (ares::enabled) { value = 0; valid = false; } else\n\t\t\tvalue = Random_Pick(0, best + 10);",
+   "why": "Antares HouseClass_PickOffensiveSWTarget (0x50CFAA): a cloaked or invisible techno is no target of the computer's superweapon, instead of a random one."
+  },
+  {
+   "file": "src/teleport.cpp",
+   "old": "\tif (Map[Cell(to)].Land_Type() == LAND_WATER && !powered && !LinkedTo->Techno_Type_Class()->Naval",
+   "new": "\tbool ares_sink = false;\n\tif (ares::enabled && Map[Cell(to)].Is_Tile_With_Water() && LinkedTo->RTTI == RTTI_UNIT) {\n\t\tif (LinkedTo->Deactivated) powered = false;\n\t\tares_sink = LinkedTo->Techno_Type_Class()->Speed == SPEED_HOVER && LinkedTo->Techno_Type_Class()->JumpJet;\n\t}\n\tif (ares_sink || Map[Cell(to)].Land_Type() == LAND_WATER && !powered && !LinkedTo->Techno_Type_Class()->Naval",
+   "why": "Antares TeleportLocomotionClass_Unwarp_SinkJumpJets (0x7188F2): a deactivated hover unit does not float, and a hover jumpjet chronoshifted onto water sinks."
+  },
+  {
+   "file": "src/building.cpp",
+   "old": "\tif (!IsOn && Overpowerers.Count() < 2) goto off;",
+   "new": "\tint const ares_needed = ares::enabled && ares::swtypes_battery_keeps_online(this) ? 0 : 2;\n\tif (!IsOn && Overpowerers.Count() < ares_needed) goto off;",
+   "why": "Antares BuildingClass_IsPowerOnline_KeepOnline (0x4555D5): a building in an active battery's Battery.KeepOnline stays online without overpowerers when switched off (ares_swtypes.cpp)."
+  },
+  {
+   "file": "src/building.cpp",
+   "old": "\tif (Class->IsPowered && Class->Drain > 0 && House->Power_Fraction() < 1.0 && Overpowerers.Count() < 2) goto off;",
+   "new": "\tif (Class->IsPowered && Class->Drain > 0 && House->Power_Fraction() < 1.0 && Overpowerers.Count() < ares_needed) goto off;",
+   "why": "Antares BuildingClass_IsPowerOnline_KeepOnline (0x4555D5): and through low power."
+  },
+  {
+   "file": "src/combat.cpp",
+   "old": "\tbool ion = warhead == Rule->IonCannonWarhead;\n",
+   "new": "\tbool ion = ares::enabled ? ares::warhead_bridge_absolute(warhead) : warhead == Rule->IonCannonWarhead;\n",
+   "why": "Antares DamageArea_BridgeAbsoluteDestroyer (0x489E9F): [Warhead] BridgeAbsoluteDestroyer= (default: the IonCannonWarhead) damages a bridge regardless of BridgeStrength and retries a failed one (ares_warhead.cpp)."
+  },
+  {
+   "file": "src/combat.cpp",
+   "old": "ittype == IsometricTileTypeClass::BridgeMiddle2 + 3) {\n\t\t\tif (!cptr->IsUnderBridge ||\n\t\t\t\t(coord.Z <= BRIDGE_LEPTON_HEIGHT +\n\t\t\t\t\tLEVEL_LEPTON_H * (cptr->Height + 1) &&\n\t\t\t\t coord.Z > BRIDGE_LEPTON_HEIGHT +\n\t\t\t\t\tLEVEL_LEPTON_H * (cptr->Height - 2))) {\n\t\t\t\tif (warhead->IsWallDestroyer &&\n\t\t\t\t\t(warhead == Rule->IonCannonWarhead ||",
+   "new": "ittype == IsometricTileTypeClass::BridgeMiddle2 + 3) {\n\t\t\tif (!cptr->IsUnderBridge ||\n\t\t\t\t(coord.Z <= BRIDGE_LEPTON_HEIGHT +\n\t\t\t\t\tLEVEL_LEPTON_H * (cptr->Height + 1) &&\n\t\t\t\t coord.Z > BRIDGE_LEPTON_HEIGHT +\n\t\t\t\t\tLEVEL_LEPTON_H * (cptr->Height - 2))) {\n\t\t\t\tif (warhead->IsWallDestroyer &&\n\t\t\t\t\t((ares::enabled ? ion : warhead == Rule->IonCannonWarhead) ||",
+   "why": "Antares DamageArea_BridgeAbsoluteDestroyer2/3 (0x489FD8): likewise for the bridge."
+  },
+  {
+   "file": "src/combat.cpp",
+   "old": "ittype2 == IsometricTileTypeClass::BridgeMiddle2 + 3) {\n\t\t\tif (!cptr->IsUnderBridge ||\n\t\t\t\t(coord.Z <= BRIDGE_LEPTON_HEIGHT +\n\t\t\t\t\tLEVEL_LEPTON_H * (cptr->Height + 1) &&\n\t\t\t\t coord.Z > BRIDGE_LEPTON_HEIGHT +\n\t\t\t\t\tLEVEL_LEPTON_H * (cptr->Height - 2))) {\n\t\t\t\tif (warhead->IsWallDestroyer &&\n\t\t\t\t\t(warhead == Rule->IonCannonWarhead ||",
+   "new": "ittype2 == IsometricTileTypeClass::BridgeMiddle2 + 3) {\n\t\t\tif (!cptr->IsUnderBridge ||\n\t\t\t\t(coord.Z <= BRIDGE_LEPTON_HEIGHT +\n\t\t\t\t\tLEVEL_LEPTON_H * (cptr->Height + 1) &&\n\t\t\t\t coord.Z > BRIDGE_LEPTON_HEIGHT +\n\t\t\t\t\tLEVEL_LEPTON_H * (cptr->Height - 2))) {\n\t\t\t\tif (warhead->IsWallDestroyer &&\n\t\t\t\t\t((ares::enabled ? ion : warhead == Rule->IonCannonWarhead) ||",
+   "why": "Antares DamageArea_BridgeAbsoluteDestroyer2/3 (0x48A15D): likewise for the bridge."
+  },
+  {
+   "file": "src/combat.cpp",
+   "old": "cptr->Overlay <= OVERLAY_LOWBRIDGE_26) {\n\t\t\tif (warhead == Rule->IonCannonWarhead ||",
+   "new": "cptr->Overlay <= OVERLAY_LOWBRIDGE_26) {\n\t\t\tif ((ares::enabled ? ion : warhead == Rule->IonCannonWarhead) ||",
+   "why": "Antares DamageArea_BridgeAbsoluteDestroyer4/5 (0x48A229): likewise for the low bridge."
+  },
+  {
+   "file": "src/combat.cpp",
+   "old": "cptr->Overlay <= 0xE6) {\n\t\t\tif (warhead == Rule->IonCannonWarhead ||",
+   "new": "cptr->Overlay <= 0xE6) {\n\t\t\tif ((ares::enabled ? ion : warhead == Rule->IonCannonWarhead) ||",
+   "why": "Antares DamageArea_BridgeAbsoluteDestroyer4/5 (0x48A283): likewise for the low bridge."
+  },
+  {
+   "file": "src/infantry.cpp",
+   "old": "\t\t\t\t\tif (!Class->IsFraidyCat) {\n\t\t\t\t\t\tDo_Action((DoType)5, false, false);",
+   "new": "\t\t\t\t\tif (!Class->IsFraidyCat && !(ares::enabled && (Map[Center_Coord()].Land_Type() == LAND_BEACH || Map[Center_Coord()].Land_Type() == LAND_WATER))) {\n\t\t\t\t\t\tDo_Action((DoType)5, false, false);",
+   "why": "Antares InfantryClass_UpdatePanic_ProneWater (0x5201CC): panicking infantry do not go prone on a beach or in water."
+  },
+  {
+   "file": "src/object.cpp",
+   "old": "\t\tif (damage == 0) return(RESULT_NONE);\n",
+   "new": "\t\tif (ares::enabled && !forced && damage > 0 && ares::warhead_culls(warhead, source, this)) damage = Strength;\n\t\tif (damage == 0) return(RESULT_NONE);\n",
+   "why": "Antares ObjectClass_ReceiveDamage_Culling (0x5F5456): a Culling=yes warhead kills a victim in its Culling.BelowHealth band outright (ares_weapons.cpp)."
+  },
+  {
+   "file": "src/parasite.cpp",
+   "old": "\t\t\tif (warhead->Culling && (Victim->GetHealthStatus() == HEALTH_RED || (Victim->GetHealthStatus() == HEALTH_YELLOW && Owner->Veterancy.Is_Elite()))) {\n\t\t\t\tif (Owner->Techno_Type_Class()->IsTrainable) {",
+   "new": "\t\t\tif (ares::enabled ? ares::warhead_culls(warhead, Owner, Victim) : warhead->Culling && (Victim->GetHealthStatus() == HEALTH_RED || (Victim->GetHealthStatus() == HEALTH_YELLOW && Owner->Veterancy.Is_Elite()))) {\n\t\t\t\tif (Owner->Techno_Type_Class()->IsTrainable && !(ares::enabled && Owner->House && Victim->House && Victim->House->Is_Ally(Owner->House))) {",
+   "why": "Antares ParasiteClass_UpdateSquiddy_Culling (0x629BC0): the Squid's grapple kills by the warhead's Culling.* band, and an allied victim gives no veterancy."
+  },
+  {
+   "file": "src/techno.cpp",
+   "old": "\t\t\tif (Techno_Type_Class()->VoiceDie.Count() > 0 && House->Is_Player_Control()) {",
+   "new": "\t\t\tif (ares::enabled && ares::warhead_voice_die(warhead, PositionCoord)) {\n\t\t\t} else if (Techno_Type_Class()->VoiceDie.Count() > 0 && House->Is_Player_Control()) {",
+   "why": "Antares TechnoClass_ReceiveDamage_OverrideVoiceDie (0x702185): [Warhead] VoiceDie.Override= replaces the victim's dying voice."
+  },
+  {
+   "file": "src/building.cpp",
+   "old": "\t\tif (Class->FreeUnit != NULL && !ScenarioInit && !captured && !Unsorted::ArmageddonMode && (!House->FUN_0050B730() || PurchasePrice == 0 || PurchasePrice > Class->Raw_Cost())) {",
+   "new": "\t\tbool const ares_free = !ares::enabled || ares::building_free_units_once(this);\n\t\tif (ares_free && Class->FreeUnit != NULL && !ScenarioInit && !captured && !Unsorted::ArmageddonMode && (!House->FUN_0050B730() || PurchasePrice == 0 || PurchasePrice > Class->Raw_Cost())) {",
+   "why": "Antares BuildingClass_Place_SkipFreeUnits (0x446AAF): the free unit comes with the building's first placing only (ares_bugfix2.cpp)."
+  },
+  {
+   "file": "src/building.cpp",
+   "old": "\t\tif (!Rule->IsSeparate && Class->IsHoverPad && !captured) {",
+   "new": "\t\tif (ares_free && !Rule->IsSeparate && Class->IsHoverPad && !captured) {",
+   "why": "Antares BuildingClass_Place_SkipFreeUnits (0x446AAF): likewise the pad's aircraft."
+  },
+  {
+   "file": "src/techno.cpp",
+   "old": "\t\t\tint frame = Options.Normalize_Delay(14) / 4;\n\t\t\tif (frame < 2) frame = 2;\n\t\t\tDraw_Shape(*LogicalSurface, *MouseDrawer, (ShapeSet const *)BuildingTypeClass::WrenchShapes,",
+   "new": "\t\t\tif (ares::enabled && ares::bldfix_power_off_shown(this)) { pixel.X -= 7; pixel.Y -= 7; }\n\t\t\tint frame = Options.Normalize_Delay(14) / 4;\n\t\t\tif (frame < 2) frame = 2;\n\t\t\tDraw_Shape(*LogicalSurface, *MouseDrawer, (ShapeSet const *)BuildingTypeClass::WrenchShapes,",
+   "why": "Antares TechnoClass_DrawExtras_PowerOff (0x6F526C): the repair wrench moves aside for the power-off marker."
+  },
+  {
+   "file": "src/techno.cpp",
+   "old": "\tif (!IsDisguisedAs(PlayerPtr) && Visual_Character() != VISUAL_HIDDEN) {\n\t\tDrawVeterancyPips(point, cliprect);",
+   "new": "\tif (ares::enabled && RTTI == RTTI_BUILDING) {\n\t\tares::bldfix_draw_power_off(this, cliprect, ((BuildingClass const *)this)->IsRepairing && ares::htmiscb_show_wrench(this));\n\t}\n\n\tif (!IsDisguisedAs(PlayerPtr) && Visual_Character() != VISUAL_HIDDEN) {\n\t\tDrawVeterancyPips(point, cliprect);",
+   "why": "Antares TechnoClass_DrawExtras_PowerOff (0x6F526C): a building its player toggled off shows POWEROFF.SHP (ares_bldfix.cpp)."
+  },
+  {
+   "file": "src/init.cpp",
+   "old": "\tif (ares::enabled) ares::togglepower_register_commands();\n",
+   "new": "\tif (ares::enabled) ares::togglepower_register_commands();\n\tif (ares::enabled) ares::commands_register();\n",
+   "why": "Antares Ares::RegisterCommands (0x533058): the development commands AIControl, AIBasePlan, DumpTypes and FPSCounter (ares_commands.cpp)."
+  },
+  {
+   "file": "src/tactical.cpp",
+   "old": "\t\tDraw_Screen_Text(ScreenText);\n",
+   "new": "\t\tif (ares::enabled) ares::commands_draw_fps();\n\t\tDraw_Screen_Text(ScreenText);\n",
+   "why": "Antares TacticalClass_Draw_TheDarkSideOfTheMoon (0x6D4B25): the FPSCounter command's frame rate."
+  },
+  {
+   "file": "src/ebolt.cpp",
+   "old": "\tnew ParticleSystemClass(Rule->DefaultSparkSystem, end, NULL, NULL, COORD_NONE, NULL);\n}",
+   "new": "\tif (!(ares::enabled && ares::ebolt_fire_particles(this, end)))\n\tnew ParticleSystemClass(Rule->DefaultSparkSystem, end, NULL, NULL, COORD_NONE, NULL);\n}",
+   "why": "Antares EBolt_Fire_Particles (0x4C2AFF): the weapon's Bolt.ParticleSystem= makes the bolt's sparks (ares_visual.cpp)."
   }
  ]
 }

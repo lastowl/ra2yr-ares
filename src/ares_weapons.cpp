@@ -23,7 +23,11 @@
 //   victim. CellSpread.MaxAffect=: how often a spread blast may hit one object. AllowZeroDamage=yes: a
 //   zero-damage blast still hits. RelativeDamage=yes with RelativeDamage.Buildings/Aircraft/Infantry/
 //   Vehicles/Terrain= (percent of max health, negative: of current health). MindControl.Permanent=yes.
-//   Temporal.HealthFactor=: damaged victims are erased faster.
+//   Temporal.HealthFactor=: damaged victims are erased faster. VoiceDie.Override=: the victim's dying voice
+//   (none: silent). Culling=yes with Culling.BelowHealth / Culling.<Rookie|Veteran|Elite>BelowHealth= (a
+//   positive percentage, or the negated damage state: 0 red, -1 yellow; default red, elite yellow) and
+//   Culling.Chance / Culling.<rank>Chance= (percent, default always): any hit kills such a victim outright,
+//   and the Squid's grapple uses the same test (Ext/WarheadType/Hooks.Damage.cpp, Body.cpp ApplyCulling).
 //   [AnimType] MakeInfantryOwner= (invoker): who owns the infantry an InfDeathAnim/DeathAnims anim makes.
 //   [AudioVisual] IronCurtainFlash=, [CombatDamage] BerserkROFMultiplier= (0.5).
 // A saved game keeps the bombs' weapons (bombs_save/bombs_load, ares_save.cpp); not the waves' (a wave lives
@@ -109,6 +113,10 @@ struct WarheadExt {
     AnimTypeClass *pre_impact = nullptr;
     int die_sound = -1;
     bool die_sound_set = false;
+    int voice_die = -1;
+    bool voice_die_set = false;
+    int cull_below[3] = {0, 0, -1};     // rookie, veteran, elite
+    int cull_chance[3] = {-1, -1, -1};
     bool unit_lost_suppress = false;
     int max_affect = -1;
     bool allow_zero_damage = false;
@@ -291,6 +299,27 @@ void weapons_read_warhead(WarheadTypeClass &warhead, CCINIClass &ini)
         if (anim || blank(text)) e.pre_impact = anim;  // ValueableIdx: unknown names are ignored
     }
     read_sound(ini, s, "DieSound.Override", e.die_sound_set, e.die_sound);
+    read_sound(ini, s, "VoiceDie.Override", e.voice_die_set, e.voice_die);
+    {
+        // Promotable<int>: Culling.BelowHealth sets every rank, Culling.<rank>BelowHealth one.
+        static char const *const ranks[3] = {"Rookie", "Veteran", "Elite"};
+        char key[64];
+        int all;
+        if (ini.Get_String(s, "Culling.BelowHealth", "", text, sizeof text) && text[0]) {
+            all = ini.Get_Int(s, "Culling.BelowHealth", 0);
+            for (int r = 0; r < 3; ++r) e.cull_below[r] = all;
+        }
+        if (ini.Get_String(s, "Culling.Chance", "", text, sizeof text) && text[0]) {
+            all = ini.Get_Int(s, "Culling.Chance", -1);
+            for (int r = 0; r < 3; ++r) e.cull_chance[r] = all;
+        }
+        for (int r = 0; r < 3; ++r) {
+            snprintf(key, sizeof key, "Culling.%sBelowHealth", ranks[r]);
+            e.cull_below[r] = ini.Get_Int(s, key, e.cull_below[r]);
+            snprintf(key, sizeof key, "Culling.%sChance", ranks[r]);
+            e.cull_chance[r] = ini.Get_Int(s, key, e.cull_chance[r]);
+        }
+    }
     read_bool(ini, s, "UnitLost.Suppress", e.unit_lost_suppress);
     read_int(ini, s, "CellSpread.MaxAffect", e.max_affect);
     read_bool(ini, s, "AllowZeroDamage", e.allow_zero_damage);
@@ -757,6 +786,46 @@ bool warhead_die_sound(WarheadTypeClass const *warhead, Coord const &coord)
     WarheadExt const *e = wh(warhead);
     if (!e || !e->die_sound_set) return false;
     if (e->die_sound >= 0) VocClass::PlayAt(e->die_sound, coord, NULL);
+    return true;
+}
+
+// TechnoClass::Take_Damage's dying voice (Antares TechnoClass_ReceiveDamage_OverrideVoiceDie 0x702185):
+// true when the warhead's VoiceDie.Override= replaced it.
+bool warhead_voice_die(WarheadTypeClass const *warhead, Coord const &coord)
+{
+    WarheadExt const *e = wh(warhead);
+    if (!e || !e->voice_die_set) return false;
+    if (e->voice_die >= 0) VocClass::PlayAt(e->voice_die, coord, NULL);
+    static int told = 0;
+    if (told < 4 && getenv("RA2_NATIVE_ARES_LOG")) {
+        ++told;
+        fprintf(stderr, "ares: %s VoiceDie.Override %d\n", warhead->Name(), e->voice_die);
+    }
+    return true;
+}
+
+// WarheadTypeExt::ApplyCulling: a Culling=yes warhead kills a victim in the band its attacker's rank allows
+// (ObjectClass::Take_Damage 0x5F5456 and the Squid's grapple 0x629BC0).
+bool warhead_culls(WarheadTypeClass const *warhead, TechnoClass const *attacker, ObjectClass const *victim)
+{
+    if (!warhead || !warhead->Culling || !attacker || !victim) return false;
+    static WarheadExt const defaults;
+    WarheadExt const *e = wh(warhead);
+    if (!e) e = &defaults;
+    int const rank = attacker->Veterancy.Is_Elite() ? 2 : attacker->Veterancy.Is_Veteran() ? 1 : 0;
+    int const below = e->cull_below[rank];
+    if (below > 0) {
+        if ((int)(victim->Get_Health_Ratio() * 100.0) > below) return false;
+    } else if ((int)victim->GetHealthStatus() > -below) {
+        return false;
+    }
+    int const chance = e->cull_chance[rank];
+    if (chance >= 0 && Scen->RandomNumber(0, 99) >= chance) return false;
+    static int told = 0;
+    if (told < 6 && getenv("RA2_NATIVE_ARES_LOG")) {
+        ++told;
+        fprintf(stderr, "ares: %s culls %s (rank %d)\n", warhead->Name(), victim->Class_Of()->Name(), rank);
+    }
     return true;
 }
 

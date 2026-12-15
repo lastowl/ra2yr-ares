@@ -66,13 +66,48 @@ Not ported yet:
 
 - unlimited sidebar cameos;
 - the four-picture campaign menu (the campaign list menu is ported);
-- Ares's development hotkey commands (AI control, map snapshot, type and memory dumps, AI base plan, FPS
-  counter; `[GlobalControls] DebugKeysEnabled=` is read for them). The TogglePower command is ported;
+- two of Ares's development hotkey commands: MapSnapshot (the port's scenario writer does not write maps
+  back) and MemoryDump (a Windows minidump). AIControl, AIBasePlan, DumpTypes, FPSCounter and TogglePower
+  are ported;
 - trench traversal (`IsTrench=` is read; moving a garrison between trench segments needs Ares's own network
   event, which is not ported);
 - the Ares 0.x superweapon cursor keys (`Cursor.Frame` and the rest; Ares 3 reads `Cursor=` as a
   `[MouseCursors]` name, which is ported).
   `tests/keymod/doc_status.csv` lists every documented key and whether the port reads it.
+
+Hooks that are not applicable to the native build (reviewed, nothing to port):
+
+- logging only: `WinMain_LogNonsense` (0x6BB9DD), `Handle_Static_Messages_LoopingMovie` (0x615BD3),
+  `sub_7209D0_NoLog`, `Theme_Stop_NoLog`, `sub_720EA0_NoLog`, `Game_ReloadNeutralMIX_NewLine` (0x534F89),
+  `Global_CollectScoreScreenData` (0x5C9A6E), `TriggerTypeClass_LoadFromINI_House` (0x7272B5, a log line);
+- speed only, same result: `StupidPips1/2` (0x531726, 0x53173F; the pip loader is idempotent),
+  `ObjectClass_GetCell` (0x5F698F), `TechnoClass_Update_DamageSparks` (0x6FACD9, an early out), the
+  `*_Demacroize` hooks (0x458E1E, 0x6F90F8, 0x70133E, 0x707EEA), `TechnoClass_CreateGap/DeleteGap_Optimize`
+  (0x6FB306, 0x6FB5F0), `INIClass_Section_GetKeyName` / `INIClass_GetString` (0x526CC0, 0x528A10, Ares's INI
+  index), Ares's own particle system handlers (`ParticleSystemClass_Draw/SpawnParticle/Update`, 0x62E2AD,
+  0x62E380, 0x62FD60, 0x6D9427; the game's handlers run);
+- Windows, DirectDraw or the original executable, which redalert2-modern replaces: `QueryPerformance`
+  (0x5CB0B1), `OptionsDlg_WndProc_RemoveResLimit/RemoveHiResCheck` (0x56017A, 0x5601E3),
+  `sub_789960_RemoveWOLResolutionCheck` (0x78997B), `DirectDrawCreate` (0x7C89D4), `Game_MakeScreenshot`
+  (0x537BC0), `Game_Terminate_Mouse` (0x6BED08), the minimap surface locks (0x65731F-0x657D8A),
+  `BSurface_DrawSHPFrame1_Buffer` (0x437CCC), `CDFileClass_SetFileName` / `FileFindOpen` (0x47AE36, 0x47B026),
+  `Ares_NoLogo` (0x52C5E0), `YR_CmdLineParse` (0x52F639), `ExeRun` / `ExeTerminate` (0x7CD819, 0x7CD8EF),
+  `LoadRA2MD` (0x6BC0CD, Ares.ini), the version strings (0x532017, 0x74FAE0, 0x74FDC0),
+  `Load_Bootstrap_AresMIX` (0x53029E) and `sub_6BE1C0` (0x6BE9BD; there is no ares.mix), the
+  `*_Buffer` read buffers (0x7274AF-0x727544, 0x7349CF), the save-order hooks for sides
+  (0x67D315-0x67F281), `WeaponTypeClass_Save` (0x772F8C) and `Scenario_ClearClasses` (0x685659; the port
+  keeps its own per-module state, cleared on load);
+- covered another way: `INIClass_ReadScenario_EarlyLoadRules` (0x6873AB; side keys are read from the rules
+  when needed), `InfantryClass_UpdatePosition_BeforeInfantrySpecific` (0x519675; the Theft_AI rewrite),
+  the academy hooks (0x445905, 0x446366, 0x448AB2, 0x4491D5; the academy bonus is looked up from the
+  owner's buildings when a unit is made), `BuildingTypeClass_GetMaxPips` / `IsUndeployable` (0x45ECE0,
+  0x465D4A; both use the custom foundation's width), the loading screen country hooks (0x553412-0x553D06),
+  the superweapon type hooks (`LoadFromINI`, `FindIndex`, `GetAction`, `Launch`, `CustomSWAction`,
+  `PsyDom_Update`, `LogicClass_Update`, `MapClass_SelectDamageAnimation_LightningWarhead`,
+  `BuildingClass_SW2Available`; ares_super.cpp, ares_swtypes.cpp and ares_cursor.cpp do this work), and
+  `SuperWeaponTypeClass_FindFirstOfAction` (0x6CEEB0; nothing in the port calls it);
+- the taunt hooks (0x536438, 0x48DA3B) only matter for country numbers above 15 in a network game; the
+  port keeps the game's four-bit country in the taunt packet.
 
 The fixup rows are text edits to redalert2-modern's decompiled source. If that source changes, the
 build stops and names any row that no longer matches.

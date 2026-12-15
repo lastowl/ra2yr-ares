@@ -418,6 +418,10 @@ bool chrono_infantry_crush() { return infantry_crush; }
 
 // ---- the warp
 
+// HouseClass::Place_Special_Blast (Antares HouseClass_SWFire_PreDependent 0x4FAE72): a PostClick
+// superweapon's predependent is the ChronoSphere the house fired last, not the PreDependent= type's slot.
+SuperClass *chrono_last_sphere(HouseClass const *house) { return source_of(house); }
+
 // SuperClass::Launch's ChronoSphere (Ares's SWLastIndex): remember it for the house's warp.
 void chrono_sphere_fired(SuperClass &sphere)
 {

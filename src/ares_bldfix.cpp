@@ -49,6 +49,14 @@
 #include "techno.h"
 #include "techtype.h"
 #include "vox.h"
+#include "_convert.h"
+#include "_map.h"
+#include "_surface.h"
+#include "_tactica.h"
+#include "draw.h"
+#include "goptions.h"
+#include "map.h"
+#include "tactical.h"
 #include "ext_map.h"
 #include <stdarg.h>
 #include <stdio.h>
@@ -56,6 +64,8 @@
 #include <string.h>
 #include "ares_hooks.h"
 #include "ares_save.h"
+
+extern HouseClass *DAT_00AC1198;   // the observer's house (Antares HouseClass::Observer)
 
 namespace ares {
 namespace {
@@ -215,6 +225,31 @@ bool bldfix_has_power(BuildingClass *building)
     static int told = 0;
     if (!on) say(told, 10, "TogglePower: %s stays off after the temporal weapon", building->Class->Name());
     return on;
+}
+
+// TechnoClass::Draw_Post_Render (Antares TechnoClass_DrawExtras_PowerOff 0x6F526C): a building its player
+// toggled off shows POWEROFF.SHP to that player (and observers); the repair wrench moves aside for it.
+bool bldfix_power_off_shown(TechnoClass const *techno)
+{
+    if (!techno || techno->Fetch_RTTI() != RTTI_BUILDING || !BuildingTypeClass::PowerOffShapes) return false;
+    BuildingFix const *e = buildings.find((BuildingClass const *)techno);
+    if (!e || e->has_power) return false;
+    return techno->House == PlayerPtr || (PlayerPtr && PlayerPtr == DAT_00AC1198);
+}
+
+void bldfix_draw_power_off(TechnoClass const *techno, Rect const &clip, bool wrench)
+{
+    if (!bldfix_power_off_shown(techno) || Map[techno->Get_Cell()].Is_Shrouded()) return;
+    Point2D pixel;
+    TacticalMap->Coord_To_Pixel(techno->Render_Coord(), pixel);
+    if (wrench) { pixel.X += 18; pixel.Y += 18; }
+    int speed = Options.Normalize_Delay(14) / 4;
+    if (speed < 2) speed = 2;
+    ShapeSet const *shape = (ShapeSet const *)BuildingTypeClass::PowerOffShapes;
+    int frame = shape->Get_Count() * (Frame % speed) / speed;
+    Draw_Shape(*LogicalSurface, *MouseDrawer, shape, frame, pixel, clip, ShapeFlags_Type(SHAPE_CENTER|SHAPE_WIN_REL|SHAPE_ALPHA));
+    static int told = 0;
+    say(told, 3, "TogglePower: %s shows the power-off marker", ((BuildingClass const *)techno)->Class->Name());
 }
 
 // ---- reloading aircraft (Antares BuildingClass_MissionRepair_Reload, 0x44C844) ------------------------

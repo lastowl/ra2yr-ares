@@ -264,6 +264,7 @@ bool firestorm_effect(SuperWeaponTypeClass const *type, HouseClass *house)
 // out (0x6CBD86), SuperClass::Lose (0x6CB7B0).
 void firestorm_super_deactivated(SuperClass &super)
 {
+    swtypes_battery_off(super);
     if (!super.Class || !fs_supers.find(super.Class)) return;
     firestorm_set_state(super.House, false);
     if (super.House && super.House == PlayerPtr) super.House->IsRecalcNeeded = true;
