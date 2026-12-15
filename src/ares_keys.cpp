@@ -192,6 +192,7 @@ void keys_warhead_removed(WarheadTypeClass const *warhead) { warheads.remove(war
 void keys_read_type(TechnoTypeClass const &type, CCINIClass &ini)
 {
     char const *section = type.Name();
+    small_read_type(type, ini);
     char text[1024];
     if (present(ini, section, "SecretLab.RequiredHouses", text, sizeof text))
         technos.find_or_make(&type)->required = read_houses(text);
@@ -210,11 +211,13 @@ void keys_type_removed(AbstractTypeClass const *type)
     buildings.remove(type);
     technos.remove(type);
     with_const.remove(type);
+    small_type_removed(type);
 }
 
 // HouseTypeClass::Read_INI (Antares HouseTypeExt::ExtData::LoadFromINIFile): the rules', then a map's.
 void keys_read_country(HouseTypeClass const &country, CCINIClass &ini)
 {
+    small_read_country(country, ini);
     char text[16];
     char const *section = ((AbstractTypeClass const &)country).Name();
     if (present(ini, section, "StartInMultiplayer.WithConst", text, sizeof text))
@@ -224,6 +227,7 @@ void keys_read_country(HouseTypeClass const &country, CCINIClass &ini)
 // RulesClass's read: [GlobalControls] (Antares RulesExt::ExtData::LoadFromINIFile).
 void keys_read_rules(CCINIClass &ini)
 {
+    small_read_rules(ini);
     char text[64];
     if (!present(ini, "GlobalControls", "AllowBypassBuildLimit", text, sizeof text)) return;
     int read = 0;

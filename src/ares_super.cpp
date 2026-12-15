@@ -2,7 +2,8 @@
 // Ares's new superweapon types in the native Yuri's Revenge (ares/README.md), a first part: ported from
 // Antares (vendor/antares/src/Misc/SWTypes/UnitDelivery.cpp, GenericWarhead.cpp, Ext/SWType/Body.cpp),
 // Copyright (c) 2008+, All Ares Contributors.
-//   Type=UnitDelivery: Deliver.Types= placed around the target (Deliver.Owner, Deliver.BaseNormal not yet);
+//   Type=UnitDelivery: Deliver.Types= placed around the target (Deliver.Owner not yet);
+//   Deliver.BaseNormal= (yes): no: a delivered building is no base to build off (ares_small.cpp);
 //   Deliver.Buildups= (yes): a delivered building plays its buildup;
 //   Type=GenericWarhead: SW.Warhead= and SW.Damage= at the target;
 //   Action=Custom: the superweapon takes a target (the nuke's action; Cursor=/NoCursor= in ares_cursor.cpp);
@@ -67,6 +68,7 @@ struct SuperExt {
     TechnoTypeClass const *deliver[DELIVER_MAX];
     int deliver_count = 0;
     bool deliver_buildups = true;   // Deliver.Buildups=
+    bool deliver_base_normal = true;   // Deliver.BaseNormal=
     // Availability (Antares SWTypeExt::IsAvailable): SW.AllowPlayer/AllowAI, SW.RequiredHouses/ForbiddenHouses,
     // SW.AuxBuildings (one owned), SW.NegBuildings (none owned).
     bool allow_player = true, allow_ai = true;
@@ -147,6 +149,8 @@ void deliver(SuperExt const &ext, HouseClass *house, Cell const &cell)
         if (place != CELL_NONE && Map.In_Radar(place)) {
             Coord at = Map[place].Cell_Coord();
             if (!building) at = Map[place].Center_Coord();
+            // Deliver.BaseNormal=no: set before it is placed (Antares UnitDelivery SkipBaseNormal)
+            if (building && !ext.deliver_base_normal) skip_base_normal((BuildingClass *)object);
             placed = object->Unlimbo(at, building ? DIR_N : (Dir256)((((int)place.X + (int)place.Y * 512) & 7) << 5));
         }
         if (placed && building && ext.deliver_buildups) {
@@ -295,6 +299,7 @@ void super_read_type(SuperWeaponTypeClass &type, CCINIClass &ini)
     }
     if (ini.Get_String(section, "EMPulse.Cannons", "", text, sizeof text) && text[0]) ext.cannon_count = building_list(text, ext.cannons, 16);
     ext.deliver_buildups = ini.Get_Bool(section, "Deliver.Buildups", ext.deliver_buildups);
+    ext.deliver_base_normal = ini.Get_Bool(section, "Deliver.BaseNormal", ext.deliver_base_normal);
     if (ini.Get_String(section, "Deliver.Types", "", text, sizeof text) && text[0]) {
         ext.deliver_count = 0;
         for (char *name = strtok(text, ", \t"); name && ext.deliver_count < DELIVER_MAX; name = strtok(NULL, ", \t"))

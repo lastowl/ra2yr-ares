@@ -18,10 +18,12 @@
 //   Rubble.Intact= (set on the rubble): an engineer of an ally that enters the rubble rebuilds it into that type;
 //     the engineer comes back out (0x519FAF); the engineer's cursor over allied rubble is the repair cursor
 //     (0x51E635). Rubble.Intact.Owner= (.Strength= default -1: 1%), .Anim=, .Remove= as above.
-//   IsTrench= (a name): read; the traversal between trench segments it enables is not ported (it needs Ares's
-//     own network event for the click).
+//   IsTrench= (a name): a selected occupied segment shows the enter cursor over a neighbouring segment of the same
+//     kind with room; the click moves its occupants over (as many as fit) through Ares's own network event,
+//     TrenchRedirectClick (0x60, the clicked cell and the source building), so every machine moves them.
 // UC.FatalRate= is ares_occupants.cpp's. The raided buildings' owners are kept in a saved game (urban_save).
 #include "always.h"
+#include <math.h>
 #include "ccini.h"
 #include "globals.h"
 #include "anim.h"
@@ -381,5 +383,66 @@ int urban_load(SaveIn &in)
         ++restored;
     }
     return restored;
+}
+
+// ---- IsTrench traversal (Antares BuildingExt sameTrench/canTraverseTo/doTraverseTo; Ext/Building/Hooks.Trenches.cpp
+// 0x44725F, 0x443414; Misc/Network.cpp TrenchRedirectClick) ----
+
+namespace {
+bool same_trench(BuildingClass const *a, BuildingClass const *b)
+{
+    UrbanType const *ta = urban_of(a->Class), *tb = urban_of(b->Class);
+    return ta && tb && ta->trench > -1 && ta->trench == tb->trench;
+}
+}  // namespace
+
+// BuildingClass::What_Action: an occupied trench may move its occupants into a neighbouring segment of the same
+// kind with room (the segments' top cells touch: 256 leptons apart at most).
+bool urban_can_traverse(BuildingClass const *from, BuildingClass const *to)
+{
+    if (!from || !to || from == to || !trench_count || !from->Class || !to->Class) return false;
+    if (to->Occupants.Count() >= to->Class->MaxNumberOccupants || !from->Occupants.Count() || !to->Class->CanBeOccupied)
+        return false;
+    if (!same_trench(from, to)) return false;
+    double dx = from->PositionCoord.X - to->PositionCoord.X, dy = from->PositionCoord.Y - to->PositionCoord.Y,
+           dz = from->PositionCoord.Z - to->PositionCoord.Z;
+    return sqrt(dx * dx + dy * dy + dz * dz) <= 256.0;
+}
+
+// The occupants go over until the target is full or the source empty.
+void urban_traverse(BuildingClass *from, BuildingClass *to)
+{
+    int moved = 0;
+    while (from->Occupants.Count() && to->Occupants.Count() < to->Class->MaxNumberOccupants) {
+        InfantryClass *occupant = from->Occupants[0];
+        from->Occupants.Delete_Index(0);
+        to->Occupants.Add(occupant);
+        ++moved;
+    }
+    // the source's firing index may now be past its occupants
+    if (from->FiringOccupantIndex >= from->Occupants.Count()) from->FiringOccupantIndex = 0;
+    if (logging())
+        fprintf(stderr, "ares: trench %s -> %s: %d occupants moved (%d left)\n", from->Class->Name(), to->Class->Name(),
+            moved, from->Occupants.Count());
+    urban_eval_raid(from);
+}
+
+// EventClass::Execute: Ares's own events (Antares Networking_RespondToEvent 0x4C6CCD). TrenchRedirectClick names the
+// clicked cell, then the source trench; the click was checked when its cursor showed, and is checked again here
+// since the trench may have changed while the event was on its way.
+void event_execute(int type, CellClass *cell, BuildingClass *source)
+{
+    if (type != EVENT_TRENCH_REDIRECT || !cell || !source || !source->IsActive) return;
+    BuildingClass *target = cell->Cell_Building();
+    if (urban_can_traverse(source, target)) urban_traverse(source, target);
+    else if (logging()) fprintf(stderr, "ares: trench click from %s refused\n", source->Class->Name());
+}
+
+// The payload bytes after an event's type on the wire (Antares AresNetEvent::GetPayloadSize).
+int event_length(int type, unsigned char const *table, int count)
+{
+    if (type >= 0 && type < count) return table[type];
+    if (type == EVENT_TRENCH_REDIRECT) return 10;   // two packed targets: the cell, the source building
+    return 0;
 }
 }  // namespace ares

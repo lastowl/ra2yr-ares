@@ -236,6 +236,7 @@ bool gate_on_wall(int overlay, int data, BuildingTypeClass const *what)
 // ---- AIBaseNormal (Antares BuildingExt::ExtData::IsBaseNormal; 0x440C08, 0x445A72, 0x456370).
 bool ai_base_normal(BuildingClass const *building)
 {
+    if (skips_base_normal(building)) return false;   // Deliver.BaseNormal=no (ares_small.cpp)
     BuildingTypeClass const *type = building->Class;
     BuildExt const *e = ext(type);
     if (e && e->ai_base_normal >= 0) {

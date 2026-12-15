@@ -68,9 +68,10 @@ bool building_free_units_once(BuildingClass *building)
 void bugfix2_techno_removed(TechnoClass const *techno)
 {
     if (techno && free_done.size()) free_done.remove(static_cast<BuildingClass const *>(static_cast<void const *>(techno)));
+    if (techno) small_techno_removed(techno);
 }
 
-void bugfix2_after_load() { free_done.clear(); }
+void bugfix2_after_load() { free_done.clear(); small_after_load(); }
 
 int bugfix2_save(SaveOut &out)
 {

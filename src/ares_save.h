@@ -119,6 +119,8 @@ int urban_load(SaveIn &in);
 int technohooks_save(SaveOut &out);
 int bugfix2_save(SaveOut &out);
 int bugfix2_load(SaveIn &in);
+int small_save(SaveOut &out);
+int small_load(SaveIn &in);
 int technohooks_load(SaveIn &in);
 int degrade_save(SaveOut &out);
 int degrade_load(SaveIn &in);

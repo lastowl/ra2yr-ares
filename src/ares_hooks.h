@@ -89,6 +89,7 @@ class CampaignClass;
 struct AudioFormat;
 template<class T> class TRect;
 typedef TRect<int> Rect;
+class OverlayTypeClass;
 namespace ares {
 extern bool enabled;
 
@@ -1064,6 +1065,12 @@ bool urban_is_rubble(BuildingTypeClass const *type);
 bool urban_rebuild(BuildingClass *target, InfantryClass *engineer);
 void urban_building_removed(TechnoClass const *techno);
 void urban_after_load();
+// ares_urban.cpp: IsTrench= traversal and Ares's network event for it.
+int const EVENT_TRENCH_REDIRECT = 0x60;   // Antares AresNetEvent::Events::TrenchRedirectClick
+bool urban_can_traverse(BuildingClass const *from, BuildingClass const *to);
+void urban_traverse(BuildingClass *from, BuildingClass *to);
+void event_execute(int type, CellClass *cell, BuildingClass *source);
+int event_length(int type, unsigned char const *table, int count);
 // ares_storage.cpp: Refinery.UseStorage=, TiberiumSpill=, Tiberian Sun's silo storage.
 void storage_read_type(TechnoTypeClass const &type, CCINIClass &ini);
 // ares_harvester.cpp: Harvester.LongScan/ShortScan/ScanCorrection/TooFarDistance/KickDelay.
@@ -1336,6 +1343,28 @@ bool rtechno_can_be_built_at(TechnoTypeClass const *type, BuildingTypeClass cons
 bool rtechno_alternate_kickout(BuildingClass const *source, BuildingClass *other, TechnoClass const *production);
 void rtechno_kick_out_clones(BuildingClass *factory, TechnoClass *production);
 void cursor_bunker_deploy(TechnoTypeClass const *bunker);   // ares_cursor.cpp (added by dispatch.txt)
+// ares_small.cpp
+void small_read_country(HouseTypeClass const &country, CCINIClass &ini);
+void small_read_rules(CCINIClass &ini);
+void small_read_type(TechnoTypeClass const &type, CCINIClass &ini);
+void small_type_removed(AbstractTypeClass const *type);
+bool start_unit_cost(int &cost);
+int start_types_count(HouseClass const *house);
+TechnoTypeClass const *start_type(HouseClass const *house, int index);
+void start_no_base_unit(HouseClass const *house);
+void upgrade_cash_start(BuildingClass *building, BuildingTypeClass const *upgrade);
+void upgrade_cash_ai(BuildingClass *building);
+void skip_base_normal(BuildingClass *building);
+bool skips_base_normal(BuildingClass const *building);
+wchar_t const *extra_info_text(TechnoClass const *techno, wchar_t *buffer, int room);
+RGBClass overlay_radar_color(OverlayTypeClass const *overlay);
+bool theater_any_letter(char const *name, char first);
+bool factory_serves(ObjectTypeClass const *type, BuildingClass const *factory);
+int factory_state(HouseClass const *house, TechnoTypeClass const *type);
+int temporal_warp_damage(TechnoClass const *owner);
+bool temporal_unwarpable(TechnoClass const *target);
+void small_techno_removed(TechnoClass const *techno);
+void small_after_load();
 }
 
 // SW.ChargeToDrainRatio (ares_swai.cpp): super.cpp rows use it where the game reads Rule->ChargeToDrainRatio.

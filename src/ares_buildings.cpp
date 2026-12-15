@@ -93,7 +93,7 @@ struct BuildExt {
     PrereqList lists[LISTS_MAX];
     PrereqList negative;   // Prerequisite.Negative
     unsigned theaters = ~0u;
-    BuildExt() { memset(lists, 0, sizeof lists); }
+    BuildExt() { memset(lists, 0, sizeof lists); memset(&negative, 0, sizeof negative); }
     bool any() const
     {
         return is_passable || solid_height || solid_level != 1 || cash_display || unit_sell >= 0 || dock_set ||

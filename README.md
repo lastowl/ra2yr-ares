@@ -69,8 +69,6 @@ Not ported yet:
 - two of Ares's development hotkey commands: MapSnapshot (the port's scenario writer does not write maps
   back) and MemoryDump (a Windows minidump). AIControl, AIBasePlan, DumpTypes, FPSCounter and TogglePower
   are ported;
-- trench traversal (`IsTrench=` is read; moving a garrison between trench segments needs Ares's own network
-  event, which is not ported);
 - the Ares 0.x superweapon cursor keys (`Cursor.Frame` and the rest; Ares 3 reads `Cursor=` as a
   `[MouseCursors]` name, which is ported).
   `tests/keymod/doc_status.csv` lists every documented key and whether the port reads it.

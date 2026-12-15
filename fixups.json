@@ -7992,6 +7992,132 @@
    "old": "\tnew ParticleSystemClass(Rule->DefaultSparkSystem, end, NULL, NULL, COORD_NONE, NULL);\n}",
    "new": "\tif (!(ares::enabled && ares::ebolt_fire_particles(this, end)))\n\tnew ParticleSystemClass(Rule->DefaultSparkSystem, end, NULL, NULL, COORD_NONE, NULL);\n}",
    "why": "Antares EBolt_Fire_Particles (0x4C2AFF): the weapon's Bolt.ParticleSystem= makes the bolt's sparks (ares_visual.cpp)."
+  },
+  {
+   "file": "src/multiplayer.cpp",
+   "old": "\t\tcredits = (total + count / 2) / count * Session.Options.UnitCount;\n",
+   "new": "\t\tcredits = (total + count / 2) / count * Session.Options.UnitCount;\n\t\tif (ares::enabled) {\n\t\t\tint ares_cost;\n\t\t\tif (ares::start_unit_cost(ares_cost)) credits = ares_cost * Session.Options.UnitCount;\n\t\t}\n",
+   "why": "Antares MPGameModeClass_CreateStartingUnits_UnitCost (0x5D6D9A): [General] StartInMultiplayerUnitCost=, or the average cost of the types the countries' StartInMultiplayer.Types= lists give (ares_small.cpp)."
+  },
+  {
+   "file": "src/multiplayer.cpp",
+   "old": "\t\tif (units.Count() == 0 && infantry.Count() == 0) {\n",
+   "new": "\t\tif (ares::enabled) {\n\t\t\tint ares_types = ares::start_types_count(house);\n\t\t\tif (ares_types >= 0) {\n\t\t\t\tunits.Clear();\n\t\t\t\tinfantry.Clear();\n\t\t\t\tfor (int k = 0; k < ares_types; ++k) {\n\t\t\t\t\tTechnoTypeClass const * t = ares::start_type(house, k);\n\t\t\t\t\tif (t && t->Fetch_RTTI() == RTTI_UNITTYPE) units.Add((UnitTypeClass *)t);\n\t\t\t\t\telse if (t && t->Fetch_RTTI() == RTTI_INFANTRYTYPE) infantry.Add((InfantryTypeClass *)t);\n\t\t\t\t}\n\t\t\t\tif (units.Count() == 0 && infantry.Count() == 0) return(true);\n\t\t\t}\n\t\t}\n\t\tif (units.Count() == 0 && infantry.Count() == 0) {\n",
+   "why": "Antares MPGameMode_SpawnStartingUnits_Types (0x5D7163): [Country] StartInMultiplayer.Types= the starting units are picked from (an empty list: none, the credits are refunded) (ares_small.cpp)."
+  },
+  {
+   "file": "src/multiplayer.cpp",
+   "old": "\tUnitTypeClass const * type = house->Get_First_Ownable(Rule->BaseUnit);\n",
+   "new": "\tUnitTypeClass const * type = house->Get_First_Ownable(Rule->BaseUnit);\n\tif (ares::enabled && type == NULL) ares::start_no_base_unit(house);\n",
+   "why": "Antares MPGameMode_SpawnBaseUnit_BaseUnit (0x5D705E): a country that can build nothing from [General] BaseUnit= is logged."
+  },
+  {
+   "file": "src/building.cpp",
+   "old": "\t\t\t\tbuilding->Upgrades[building->UpgradeLevel - 1] = Class;\n",
+   "new": "\t\t\t\tbuilding->Upgrades[building->UpgradeLevel - 1] = Class;\n\t\t\t\tif (ares::enabled) ares::upgrade_cash_start(building, Class);\n",
+   "why": "Antares BuildingClass_Put_ProduceCash (0x4409F4): an upgrade with ProduceCashDelay= starts its own cash timer (ares_small.cpp)."
+  },
+  {
+   "file": "src/building.cpp",
+   "old": "\t\t\tCashProductionTimer = 0;\n\t\t\tProduce_Cash();\n\t\t}\n",
+   "new": "\t\t\tCashProductionTimer = 0;\n\t\t\tProduce_Cash();\n\t\t}\n\t\tif (ares::enabled) ares::upgrade_cash_ai(this);\n",
+   "why": "Antares BuildingClass_Update_ProduceCash (0x43FD2C): each upgrade's ProduceCashAmount= on its ProduceCashDelay= (ares_small.cpp)."
+  },
+  {
+   "file": "src/display.cpp",
+   "old": "\t\t\t\tBuildingClass * newbase = Map[newcell].Cell_Building();\n\t\t\t\tif (newbase) {\n",
+   "new": "\t\t\t\tBuildingClass * newbase = Map[newcell].Cell_Building();\n\t\t\t\tif (newbase && !(ares::enabled && ares::skips_base_normal(newbase))) {\n",
+   "why": "Antares MapClass_CanBuildingTypeBePlacedHere_Ignore (0x4A8FF5): nothing is built off a building a UnitDelivery superweapon with Deliver.BaseNormal=no placed (ares_small.cpp)."
+  },
+  {
+   "file": "src/overtype.cpp",
+   "old": "// FUNCTION: GAMEMD 0x005FED00\nRGBClass OverlayTypeClass::Get_Radar_Color(int shape) const\n{\n",
+   "new": "#include \"ares_hooks.h\"\n\n// FUNCTION: GAMEMD 0x005FED00\nRGBClass OverlayTypeClass::Get_Radar_Color(int shape) const\n{\n\tif (ares::enabled) return(ares::overlay_radar_color(this));\n",
+   "why": "Antares OverlayTypeClass_GetRadarColor (0x5FED00): an overlay's radar colour is its RadarColor= (ares_small.cpp)."
+  },
+  {
+   "file": "src/objtype.cpp",
+   "old": "\t\tif (first == 'g' || first == 'n' || first == 'c' || first == 'y') {\n",
+   "new": "\t\tif (first == 'g' || first == 'n' || first == 'c' || first == 'y' || (ares::enabled && ares::theater_any_letter(name, first))) {\n",
+   "why": "Antares ObjectTypeClass_TheaterSpecificID (0x5F96B0): NewTheater= renames any image whose first character is a letter (ares_small.cpp)."
+  },
+  {
+   "file": "src/objtype.cpp",
+   "old": "\t\t\t(!legal || building->House->Can_Build(this, true, true) > 0) &&\n",
+   "new": "\t\t\t(!legal || building->House->Can_Build(this, true, true) > 0) &&\n\t\t\t(!ares::enabled || ares::factory_serves(this, building)) &&\n",
+   "why": "Antares ObjectTypeClass_FindFactory (0x5F7900, HouseExt::HasFactory): only a factory BuiltAt= / Factory.ExplicitOnly= allow serves the type (ares_small.cpp)."
+  },
+  {
+   "file": "src/temporal.cpp",
+   "old": "\tWarpPerStep = Owner->Get_Class_Weapon_Data(Owner->What_Weapon_Should_I_Use(NULL))->Weapon->Attack;\n",
+   "new": "\tint ares_warp = ares::enabled ? ares::temporal_warp_damage(Owner) : -1;\n\tWarpPerStep = ares_warp >= 0 ? ares_warp : Owner->Get_Class_Weapon_Data(Owner->What_Weapon_Should_I_Use(NULL))->Weapon->Attack;\n",
+   "why": "Antares TemporalClass_GetWarpPerStep (0x71AB10): the damage of the owner's Temporal=yes weapon slot (ares_small.cpp)."
+  },
+  {
+   "file": "src/temporal.cpp",
+   "old": "\tif (target->IsIronCurtained()) {\n\t\treturn(false);\n\t}\n",
+   "new": "\tif (target->IsIronCurtained()) {\n\t\treturn(false);\n\t}\n\tif (ares::enabled && ares::temporal_unwarpable(target)) {\n\t\treturn(false);\n\t}\n",
+   "why": "Antares TemporalClass_CanWarpTarget (0x71AE50, TechnoExt::IsWarpable): the UNWARPABLE ability (ares_small.cpp)."
+  },
+  {
+   "file": "src/temporal.cpp",
+   "old": "((BuildingClass *)contact)->Class->IsWeaponsFactory) {\n",
+   "new": "((BuildingClass *)contact)->Class->IsWeaponsFactory && !(ares::enabled && ((BuildingClass *)contact)->Class->Naval)) {\n",
+   "why": "Antares TechnoExt::IsWarpable (IsInWarfactory with checkNaval): a unit in a naval yard can be warped."
+  },
+  {
+   "file": "src/techno.cpp",
+   "old": "\twchar_t buffer[128];\n\twchar_t const * text;\n\n\tif (RTTI == RTTI_BUILDING && ((BuildingClass const *)this)->Class->Power > 0 && !IsLeader) {\n",
+   "new": "\twchar_t buffer[128];\n\twchar_t const * text;\n\n\tif (ares::enabled) {\n\t\ttext = ares::extra_info_text(this, buffer, 128);\n\t\tif (text != NULL) {\n\t\t\tRect box = Drawing_GetTextDimensions(text, point2, 0x149, 4, 2);\n\t\t\tbox = Intersect(box, cliprect);\n\t\t\tint color = DSurface::Build_Hicolor_Pixel(House->RemapColorRGB);\n\t\t\tDSurface::Temp->Fill_Rect(box, 0);\n\t\t\tDSurface::Temp->Draw_Rect(box, color);\n\t\t\tSimple_Text_Print_Wide(text, DSurface::Temp, &cliprect, &point2, color, 0, (TextPrintType)0x149, 1);\n\t\t}\n\t\treturn;\n\t}\n\n\tif (RTTI == RTTI_BUILDING && ((BuildingClass const *)this)->Class->Power > 0 && !IsLeader) {\n",
+   "why": "Antares TechnoClass_DrawExtraInfo (0x70AA60): Fake=yes reads TXT_FAKE; a spied silo or refinery its owner's money; the power line; Primary/Pri for allies only (ares_small.cpp)."
+  },
+  {
+   "file": "src/house.cpp",
+   "old": "classify:\n",
+   "new": "classify:\n\tif (ares::enabled && !forced) {\n\t\tint ares_factory = ares::factory_state(this, ttype);\n\t\tif (ares_factory <= 0) return(ares_factory);\n\t}\n",
+   "why": "Antares HouseExt::PrereqValidate (HouseClass_CanBuild 0x4F7870), its HasFactory step: no factory that may build the type (BuiltAt=, Factory.ExplicitOnly=, the owners and navality) is 0, only an unpowered one -1 (ares_small.cpp factory_state)."
+  },
+  {
+   "file": "src/queue.cpp",
+   "old": "// FUNCTION: GAMEMD 0x00646C90\n",
+   "new": "#include \"ares_hooks.h\"\n\n// FUNCTION: GAMEMD 0x00646C90\n",
+   "why": "The Ares calls (ares/src/ares_hooks.h) declared for this unit: Ares's network events."
+  },
+  {
+   "file": "src/queue.cpp",
+   "old": "\t\tdatasize = EventClass::EventLength[eventtype];\n",
+   "new": "\t\tdatasize = ares::enabled ? ares::event_length(eventtype, EventClass::EventLength, EventClass::LAST_EVENT) : EventClass::EventLength[eventtype];\n",
+   "why": "Antares sub_64B660_PayloadSize (0x64B704, AresNetEvent::GetPayloadSize): Ares's own events (TrenchRedirectClick, 10 bytes) are sent with their payload (ares_urban.cpp)."
+  },
+  {
+   "file": "src/queue.cpp",
+   "old": "\t\t\tdatasize = EventClass::EventLength[eventdata.Type];\n",
+   "new": "\t\t\tdatasize = ares::enabled ? ares::event_length(eventdata.Type, EventClass::EventLength, EventClass::LAST_EVENT) : EventClass::EventLength[eventdata.Type];\n",
+   "why": "Antares sub_64BDD0_PayloadSize1 (0x64BE83): an Ares event's payload is read back from the packet."
+  },
+  {
+   "file": "src/queue.cpp",
+   "old": "\t\t\tdatasize = EventClass::EventLength[event->Type];\n",
+   "new": "\t\t\tdatasize = ares::enabled ? ares::event_length(event->Type, EventClass::EventLength, EventClass::LAST_EVENT) : EventClass::EventLength[event->Type];\n",
+   "why": "Antares sub_64BDD0_PayloadSize2 (0x64C314): the next event in the packet follows an Ares event's payload."
+  },
+  {
+   "file": "src/event.cpp",
+   "old": "\tswitch (Type) {\n\n\t\tcase PLAN_CONNECT:\n",
+   "new": "\tif (ares::enabled && Type >= LAST_EVENT) {\n\t\tares::event_execute(Type, Data.NavCom.Whom.As_Cell(), Data.NavCom.Where.As_Building());\n\t\treturn;\n\t}\n\n\tswitch (Type) {\n\n\t\tcase PLAN_CONNECT:\n",
+   "why": "Antares Networking_RespondToEvent (0x4C6CCD): Ares's TrenchRedirectClick moves the source trench's occupants into the clicked one on every machine (ares_urban.cpp)."
+  },
+  {
+   "file": "src/building.cpp",
+   "old": "\tActionType action = BASECLASS::What_Action(object, disallow_force);\n",
+   "new": "\tActionType action = BASECLASS::What_Action(object, disallow_force);\n\n\tif (ares::enabled && object->Fetch_RTTI() == RTTI_BUILDING && ares::urban_can_traverse(this, (BuildingClass const *)object)) {\n\t\treturn(ACTION_ENTER);\n\t}\n",
+   "why": "Antares BuildingClass_GetActionOnObject_TargetABuilding (0x44725F): an occupied trench's enter cursor over a neighbouring segment of the same IsTrench= kind with room (ares_urban.cpp)."
+  },
+  {
+   "file": "src/building.cpp",
+   "old": "bool BuildingClass::Active_Click_With(ActionType action, ObjectClass * object, bool)\n{\n",
+   "new": "bool BuildingClass::Active_Click_With(ActionType action, ObjectClass * object, bool)\n{\n\tif (ares::enabled && action == ACTION_ENTER && object != NULL && object->Fetch_RTTI() == RTTI_BUILDING && ares::urban_can_traverse(this, (BuildingClass const *)object)) {\n\t\tEventClass ares_event(Owner(), EventClass::ARCHIVE, TargetClass(&Map[object->Center_Coord().As_Cell()]), TargetClass(this));\n\t\tares_event.Type = ares::EVENT_TRENCH_REDIRECT;\n\t\tOutList.Add(ares_event);\n\t\treturn(true);\n\t}\n",
+   "why": "Antares BuildingClass_ActionOnObject (0x443414, AresNetEvent::Handlers::RaiseTrenchRedirectClick): the click on the neighbouring trench sends Ares's TrenchRedirectClick event (the clicked cell, then the source building)."
   }
  ]
 }
