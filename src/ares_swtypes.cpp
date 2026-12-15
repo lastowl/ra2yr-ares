@@ -679,7 +679,7 @@ void swtypes_read_super(SuperWeaponTypeClass &type, CCINIClass &ini)
             if (ext.sounds_set)
                 for (char *name = strtok(text, ", \t"); name && ext.sound_count < LIST_MAX; name = strtok(NULL, ", \t")) {
                     if (is_none(name)) continue;
-                    int voc = VocClass::From_Name(name);
+                    int voc = VocClass::FindIndex(name);
                     if (voc >= 0) ext.sounds[ext.sound_count++] = voc;
                 }
         }
