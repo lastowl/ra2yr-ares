@@ -3,8 +3,10 @@
 """Lists the INI keys the Ares documentation describes, and whether the port reads them.
 
     doc_keys.py list <Ares-docs checkout> [out.csv]     section,key,default,page (tests/keymod/doc_keys.csv)
-    doc_keys.py status <doc_keys.csv> [src dir]         adds read=yes|composed|no: the key as a literal in
-                                                        src/*.cpp, or its parts (prefix and suffix) as literals
+    doc_keys.py status <doc_keys.csv> [src dir] [results.csv]
+                                                        adds read=yes|composed|no (the key as a literal in
+                                                        src/*.cpp, or its parts as literals) and test= the
+                                                        key test's case and result (tests/run_keymod.py)
 
 The documentation is https://ares-developers.github.io/Ares-docs/ (Ares-Developers/Ares-docs). Only key
 names, defaults and page links are kept: read the page for what a key does.
@@ -59,15 +61,19 @@ def cmd_list(root, out):
         print('%d keys -> %s' % (len(rows), out))
 
 
-def cmd_status(csvpath, src):
+def cmd_status(csvpath, src, results=None):
     text = ''
     for p in glob.glob(os.path.join(src, '*.cpp')) + glob.glob(os.path.join(src, '*.h')):
         text += open(p, encoding='utf-8', errors='replace').read()
     lits = set(re.findall(r'"([^"\n]*)"', text))
     low = {s.lower() for s in lits}
+    tested = {}
+    if results and os.path.exists(results):
+        for r in csv.DictReader(open(results)):
+            tested[r['key'].lower()] = '%s %s' % (r['case'], r['result'])
     rd = csv.DictReader(open(csvpath))
     w = csv.writer(sys.stdout)
-    w.writerow(['section', 'key', 'default', 'page', 'read'])
+    w.writerow(['section', 'key', 'default', 'page', 'read', 'test'])
     for r in rd:
         key = r['key']
         state = 'no'
@@ -81,7 +87,7 @@ def cmd_status(csvpath, src):
                                                                       or ('%s' + suf).lower() in low):
                     state = 'composed'
                     break
-        w.writerow([r['section'], key, r['default'], r['page'], state])
+        w.writerow([r['section'], key, r['default'], r['page'], state, tested.get(key.lower(), '')])
 
 
 if __name__ == '__main__':
@@ -89,7 +95,8 @@ if __name__ == '__main__':
     if len(a) >= 2 and a[0] == 'list':
         cmd_list(a[1], a[2] if len(a) > 2 else None)
     elif len(a) >= 2 and a[0] == 'status':
-        cmd_status(a[1], a[2] if len(a) > 2 else os.path.join(os.path.dirname(__file__), '..', 'src'))
+        cmd_status(a[1], a[2] if len(a) > 2 else os.path.join(os.path.dirname(__file__), '..', 'src'),
+                   a[3] if len(a) > 3 else None)
     else:
         print(__doc__)
         sys.exit(2)

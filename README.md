@@ -54,6 +54,7 @@ mod is listed but can't be chosen.
 | `glue/` | Code appended to game units by `fixups.json` rows |
 | `tools/` | `map_hooks.py` maps Antares hooks to decompiled functions; `mixtool.py` and `mod_ares_keys.py` list the Ares keys a mod uses |
 | `docs/porting-notes.md` | How the port was done, area by area |
+| `tests/` | The key tests: `run_keymod.py` plays each case of `keymod/cases` (a stock Yuri's Revenge game with the case's keys, harness orders, log checks) and writes a pass/fail table; `keymod/doc_keys.csv` lists the keys the [Ares documentation](https://ares-developers.github.io/Ares-docs/) describes, `keymod/doc_status.csv` which the port reads and tests (`tools/doc_keys.py`) |
 
 ## Status
 
