@@ -35,12 +35,15 @@
 #include "theater.h"
 #include "scenario.h"
 #include "aircraft.h"
+#include "blight.h"
 #include "building.h"
 #include "builtype.h"
 #include "capmgr.h"
 #include "cell.h"
 #include "foot.h"
 #include "house.h"
+#include "infatype.h"
+#include "infantry.h"
 #include "houstype.h"
 #include "objtype.h"
 #include "team.h"
@@ -50,6 +53,7 @@
 #include "unit.h"
 #include "unittype.h"
 #include "ext_map.h"
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -70,6 +74,13 @@ struct TypeArt {
     bool theater_art;               // AlternateTheaterArt
     int spot_height;                // Spotlight.StartHeight
     int spot_distance;              // Spotlight.Distance
+    bool spotlighted;               // HasSpotlight (non-buildings; a building's is the game's own)
+    int spot_attach;                // Spotlight.AttachedTo: 0 body, 1 turret, 2 barrel
+    unsigned spot_flags;            // Spotlight.DisableColor/Red/Green/Blue: SpotLightClass flags 1/2/4/8
+    InfantryTypeClass const *operators[POWERED_BY_MAX];   // Operator=: who may operate it
+    int operator_count;
+    bool operator_any;              // Operator=_ANY_: any passenger operates it
+    bool can_be_driven;             // CanBeDriven= (read; Ares 3.0 reads it and uses it nowhere)
     int jam_radius;                 // RadarJamRadius, cells
     BuildingTypeClass const *powered_by[POWERED_BY_MAX];
     int powered_count;
@@ -81,7 +92,8 @@ struct TypeArt {
     bool has_all_plans;             // FactoryOwners.HasAllPlans
     TypeArt()
         : water_type(NULL), water_gen(0), theater_art(false), spot_height(SPOT_HEIGHT),
-          spot_distance(SPOT_DISTANCE), jam_radius(0), powered_count(0), emp_threshold(true), owner_count(0),
+          spot_distance(SPOT_DISTANCE), spotlighted(false), spot_attach(0), spot_flags(0), operator_count(0), operator_any(false),
+          can_be_driven(true), jam_radius(0), powered_count(0), emp_threshold(true), owner_count(0),
           forbidden_count(0), has_all_plans(false)
     {
         water[0] = 0;
@@ -138,6 +150,11 @@ struct JamSet {
 ExtMap<TechnoTypeClass, TypeArt> types;
 ExtMap<TechnoClass, TechnoArt> technos;
 ExtMap<BuildingClass, JamSet> jammed;
+// The spotlight a non-building techno carries (Antares TechnoExt Spotlight), and back.
+struct Carried { BuildingLightClass *light; Carried() : light(NULL) {} };
+struct Carrier { TechnoClass *owner; Carrier() : owner(NULL) {} };
+ExtMap<TechnoClass, Carried> carried;
+ExtMap<BuildingLightClass, Carrier> carriers;
 unsigned type_gen = 1;          // bumped whenever a type goes: WaterImage looks its type up again
 bool any_factory_owners = false;
 
@@ -436,6 +453,43 @@ void technoart_read_type(TechnoTypeClass const &type, CCINIClass &ini)
         c.spot_distance = ini.Get_Int(section, "Spotlight.Distance", c.spot_distance);
         any = true;
     }
+    if (type.Fetch_RTTI() != RTTI_BUILDINGTYPE && ini.Is_Present(section, "HasSpotlight")) {
+        c.spotlighted = ini.Get_Bool(section, "HasSpotlight", c.spotlighted);
+        any = true;
+    }
+    if (ini.Get_String(section, "Spotlight.AttachedTo", "", text, sizeof text) && text[0]) {
+        if (!strcasecmp(text, "body")) c.spot_attach = 0;
+        else if (!strcasecmp(text, "turret")) c.spot_attach = 1;
+        else if (!strcasecmp(text, "barrel")) c.spot_attach = 2;
+        else if (logging()) fprintf(stderr, "ares: [%s] Spotlight.AttachedTo=%s is not body, turret or barrel\n", section, text);
+        any = true;
+    }
+    {
+        static char const *const keys[4] = {"Spotlight.DisableColor", "Spotlight.DisableRed", "Spotlight.DisableGreen", "Spotlight.DisableBlue"};
+        for (int i = 0; i < 4; ++i) {
+            if (!ini.Is_Present(section, keys[i])) continue;
+            if (ini.Get_Bool(section, keys[i], (c.spot_flags & (1u << i)) != 0)) c.spot_flags |= 1u << i;
+            else c.spot_flags &= ~(1u << i);
+            any = true;
+        }
+    }
+    if (ini.Get_String(section, "Operator", "", text, sizeof text) && text[0]) {
+        // Antares: "_ANY_" (any passenger), else the infantry types that may operate it.
+        c.operator_any = !strcmp(text, "_ANY_");
+        c.operator_count = 0;
+        if (!c.operator_any) {
+            for (char *tok = strtok(text, ", \t"); tok && c.operator_count < POWERED_BY_MAX; tok = strtok(NULL, ", \t")) {
+                int i = InfantryTypeClass::From_Name(tok);
+                if (i >= 0 && i < InfantryTypes.Count()) c.operators[c.operator_count++] = InfantryTypes[i];
+                else if (logging()) fprintf(stderr, "ares: [%s] Operator=%s is not an infantry type\n", section, tok);
+            }
+        }
+        any = true;
+    }
+    if (ini.Is_Present(section, "CanBeDriven")) {
+        c.can_be_driven = ini.Get_Bool(section, "CanBeDriven", c.can_be_driven);
+        any = true;
+    }
     if (ini.Is_Present(section, "RadarJamRadius")) {
         c.jam_radius = ini.Get_Int(section, "RadarJamRadius", c.jam_radius);
         any = true;
@@ -492,6 +546,8 @@ void technoart_type_removed(AbstractTypeClass const *type)
 void technoart_after_load()
 {
     technos.clear();
+    carried.clear();
+    carriers.clear();
     jammed.clear();
     ++type_gen;
 }
@@ -559,6 +615,70 @@ UnitTypeClass *water_image(UnitClass const *unit)
     return w;
 }
 
+// ---- spotlights on non-buildings (Antares Ext/Techno/Hooks.Spotlights.cpp) ------------------------------
+
+// TechnoClass::Unlimbo (Antares TechnoClass_Put_1/2 0x6F6D0E/0x6F6F20): a HasSpotlight=yes vehicle, infantry
+// or aircraft gets its spotlight (a building's comes from BuildingClass::Unlimbo, as in the game). One it
+// had before goes (TechnoExt::SetSpotlight).
+void spotlight_put(TechnoClass *techno)
+{
+    if (!techno || techno->Fetch_RTTI() == RTTI_BUILDING) return;
+    TypeArt const *t = types.find(techno->TClass);
+    if (!t || !t->spotlighted) return;
+    Carried *c = carried.find_or_make(techno);
+    if (c->light) {
+        BuildingLightClass *old = c->light;
+        c->light = NULL;
+        carriers.remove(old);
+        delete old;
+    }
+    BuildingLightClass *light = new BuildingLightClass(techno);
+    c->light = light;
+    carriers.find_or_make(light)->owner = techno;
+    static int told = 0;
+    if (log_cap(told, 5)) fprintf(stderr, "ares: spotlight on [%s]\n", techno->TClass->Name());
+}
+
+// ~BuildingLightClass (Antares BuildingLightClass_SDDTOR 0x4370C0): its techno no longer has it. Map work only.
+void spotlight_gone(BuildingLightClass const *light)
+{
+    Carrier const *k = carriers.find(light);
+    if (!k) return;
+    Carried *c = k->owner ? carried.find(k->owner) : NULL;
+    if (c && c->light == light) carried.remove(k->owner);
+    carriers.remove(light);
+}
+
+// BuildingLightClass::AI's sweep (Antares BuildingLightClass_Update 0x436459): a non-building's spotlight
+// points Spotlight.Distance ahead of its body (Spotlight.AttachedTo=body) or its turret, and does not sweep.
+// false: a building's (the game's sweep).
+bool spotlight_follow(TechnoClass const *owner, Coord &at)
+{
+    if (!owner || owner->Fetch_RTTI() == RTTI_BUILDING) return false;
+    TypeArt const *t = types.find(owner->TClass);
+    int distance = t ? t->spot_distance : SPOT_DISTANCE;
+    int attach = t ? t->spot_attach : 0;
+    DirType const dir = attach == 0 ? owner->PrimaryFacing.Current() : owner->SecondaryFacing.Current();
+    // AresDir::ToRadians: 65535, the raw value sign-extended
+    double radians = (double)((short)dir.Facing - 65535 / 4) * -(6.283185307179586 / 65535);
+    at = owner->PositionCoord;
+    at.X += (int)(cos(radians) * distance);
+    at.Y -= (int)(sin(radians) * distance);
+    static int told = 0;
+    if (log_cap(told, 3)) fprintf(stderr, "ares: spotlight of [%s] follows its %s, %d leptons ahead\n", owner->TClass->Name(), attach ? "turret" : "body", distance);
+    return true;
+}
+
+// BuildingLightClass::Draw_It (Antares BuildingLightClass_Draw_Spotlight 0x435CD3): Spotlight.Disable*.
+unsigned spotlight_flags(TechnoClass const *owner)
+{
+    TypeArt const *t = owner ? types.find(owner->TClass) : NULL;
+    unsigned flags = t ? t->spot_flags : 0;
+    static int told = 0;
+    if (flags && log_cap(told, 3)) fprintf(stderr, "ares: spotlight of [%s] drawn with flags %u\n", owner->TClass->Name(), flags);
+    return flags;
+}
+
 // BuildingLightClass::Draw_It's three heights (Antares BuildingLightClass_Draw_430/400/250).
 int spotlight_height(TechnoClass const *owner, int vanilla)
 {
@@ -587,8 +707,63 @@ void technoart_init(TechnoClass *techno)
     technos.find_or_make(techno)->original = parent_country(techno->House->Class);
 }
 
+// TechnoExt::ExtData::IsOperated (#342): an Operator= type is operated while one of its passengers is a listed
+// operator (Operator=_ANY_: while it has any passenger); any other type always is.
+bool technoart_operated(TechnoClass const *techno)
+{
+    TypeArt const *t = techno ? types.find(techno->TClass) : NULL;
+    if (!t || (!t->operator_count && !t->operator_any)) return true;
+    FootClass *first = techno->Cargo.Attached_Object();
+    if (t->operator_any) return first != NULL;
+    for (ObjectClass *o = first; o; o = o->Next) {
+        if (o->Fetch_RTTI() != RTTI_INFANTRY) continue;
+        InfantryTypeClass const *type = ((InfantryClass *)o)->Class;
+        for (int i = 0; i < t->operator_count; ++i)
+            if (t->operators[i] == type) return true;
+    }
+    return false;
+}
+
+namespace {
+// Antares TechnoClass_Update (0x6F9E50), #342: an Operator= techno switches off without its operator and on with
+// one (not while over a building other than itself: war factories, repair depots and bunkers keep it as it
+// is); a deactivated vehicle stops driving.
+void operator_update(TechnoClass *techno, TypeArt const &t)
+{
+    CellClass *cell = techno->Get_Cell_Ptr();
+    BuildingClass *below = cell ? cell->Cell_Building() : NULL;
+    bool me = (TechnoClass *)below == techno;
+    if (!below || (me && below->IsPowerOnline())) {
+        bool force_on = false;
+        if (techno->Is_Foot() && !below) {
+            // immobile though not disabled (a hover tank whose repair depot went)
+            force_on = ((FootClass *)techno)->Locomotion->Is_Powered() == techno->Deactivated;
+        }
+        static int told = 0;
+        if (technoart_operated(techno)) {
+            if (force_on || (techno->Deactivated && !techno->IsUnderEMP() && htech_powered(techno))) {
+                techno->Reactivate();
+                if (me) techno->House->IsRecalcNeeded = true;
+                if (log_cap(told, 8)) fprintf(stderr, "ares: Operator: [%s] operated, reactivated\n", techno->TClass->Name());
+            }
+        } else if (!techno->Deactivated) {
+            techno->Deactivate();
+            if (me) techno->House->IsRecalcNeeded = true;
+            if (log_cap(told, 8)) fprintf(stderr, "ares: Operator: [%s] has no operator, deactivated\n", techno->TClass->Name());
+        }
+    }
+    if (techno->Deactivated && techno->Fetch_RTTI() == RTTI_UNIT) {
+        FootClass *foot = (FootClass *)techno;
+        if (foot->Locomotion->Is_Moving() && foot->NavCom && !techno->LocomotorSource) {
+            foot->Assign_Destination(NULL, true);
+            foot->Locomotion->Stop_Moving();
+        }
+    }
+}
+}  // namespace
+
 // TechnoClass::AI, after the passenger turret (Antares TechnoClass_Update 0x6F9E50: #617 powered units, #305
-// radar jammers).
+// radar jammers, #342 operators).
 void technoart_update(TechnoClass *techno)
 {
     TypeArt const *t = types.find(techno->TClass);
@@ -609,6 +784,8 @@ void technoart_update(TechnoClass *techno)
             return;
         }
     }
+
+    if (t && (t->operator_count || t->operator_any)) operator_update(techno, *t);
 
     if (techno->Deactivated) {
         if (e && e->jammer) unjam_all(techno, *e);

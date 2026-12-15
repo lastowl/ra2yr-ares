@@ -38,8 +38,13 @@
 //   SuperClass_Update_DrainMoney 0x6CBD6B); SW.AlwaysGranted=yes: the house has it without a building
 //   (Antares GetSuperWeaponStatuses); SW.AnimationVisibility= (all; a Chronosphere's: team): who sees its
 //   SW.Animation.
-// Not ported: SW.AITargeting.Preference's use by the per-type code beyond the AI, SW.VirtualCharge, the
-// charge-drain SetOnHold rewrite (0x6CB4D0), Ares's NewSWType AbortFire for the per-type code.
+//   SW.VirtualCharge=yes: granted again, it counts as having charged ever since it was last fired (or since
+//   the game began) (Antares SuperClass_Grant_InitialReady 0x6CB70C). SuperClass::SetOnHold is Ares's
+//   (0x6CB4D0): a charge-drain superweapon put on hold while draining is switched off and its remaining drain
+//   turns back into charge time; back on, it charges from the start (or is ready with SW.InitialReady= until
+//   first fired). The per-type AbortFire of Ares's NewSWTypes is the Lightning Storm's and the Psychic
+//   Dominator's (Message.Abort= above); the other types never abort.
+// Not ported: SW.AITargeting.Preference's use by the per-type code beyond the AI.
 #include "always.h"
 #include "ccini.h"
 #include "globals.h"
@@ -163,7 +168,7 @@ struct SwaiExt {
     int requires_house = H_NONE, affects_house = H_ALL, timer_visibility = H_ALL;
     int ai_requires_house = H_NONE; bool ai_requires_house_set = false;
     bool use_ai = false, auto_fire = false, manual_fire = true, show_cameo = true, radar_event = true;
-    bool unstoppable = false, initial_ready = false;
+    bool unstoppable = false, initial_ready = false, virtual_charge = false;
     int group = 0, shots = -1;
     double charge_ratio = 0.0; bool charge_ratio_set = false;
     int sound = -1; bool sound_set = false;
@@ -202,19 +207,34 @@ struct RangeExt { int designator = 0, inhibitor = 0; bool designator_set = false
 // Per house: how often each superweapon was fired (Antares HouseExt::SWShotCounts).
 struct ShotExt {
     int *counts = nullptr; int size = 0;
-    ~ShotExt() { free(counts); }
+    int *fired = nullptr;   // Antares ShotStuff::LastCheckedFrame: the frame it was last fired (0: never)
+    ~ShotExt() { free(counts); free(fired); }
     int get(int i) const { return i >= 0 && i < size ? counts[i] : 0; }
+    int last(int i) const { return i >= 0 && i < size && fired ? fired[i] : 0; }
+    bool grow(int i)
+    {
+        if (i < size) return true;
+        int n = i + 16;
+        int *c = (int *)realloc(counts, n * sizeof(int));
+        if (!c) return false;
+        counts = c;
+        int *f = (int *)realloc(fired, n * sizeof(int));
+        if (!f) return false;
+        fired = f;
+        for (int k = size; k < n; ++k) counts[k] = fired[k] = 0;
+        size = n;
+        return true;
+    }
     void add(int i)
     {
-        if (i < 0) return;
-        if (i >= size) {
-            int n = i + 16;
-            int *c = (int *)realloc(counts, n * sizeof(int));
-            if (!c) return;
-            for (int k = size; k < n; ++k) c[k] = 0;
-            counts = c; size = n;
-        }
+        if (i < 0 || !grow(i)) return;
         ++counts[i];
+    }
+    void fire(int i, int frame)
+    {
+        if (i < 0 || !grow(i)) return;
+        ++counts[i];
+        fired[i] = frame;
     }
 };
 ExtMap<AbstractTypeClass, SwaiExt> types;
@@ -1032,6 +1052,7 @@ void super_ai_read_type(SuperWeaponTypeClass &type, CCINIClass &ini)
     ext.show_cameo = ini.Get_Bool(section, "SW.ShowCameo", ext.show_cameo);
     ext.unstoppable = ini.Get_Bool(section, "SW.Unstoppable", ext.unstoppable);
     ext.initial_ready = ini.Get_Bool(section, "SW.InitialReady", ext.initial_ready);
+    ext.virtual_charge = ini.Get_Bool(section, "SW.VirtualCharge", ext.virtual_charge);
     ext.group = ini.Get_Int(section, "SW.Group", ext.group);
     ext.shots = ini.Get_Int(section, "SW.Shots", ext.shots);
     if (ini.Get_String(section, "SW.ChargeToDrainRatio", "", text, sizeof text) && text[0]) {
@@ -1116,6 +1137,7 @@ int super_ai_save(SaveOut &out)
             if (s->counts[i] <= 0) continue;
             out.type(ST_SUPER, SuperWeaponTypes[i]);
             out.i32(s->counts[i]);
+            out.i32(s->last(i));   // version 2
         }
     });
     return entries;
@@ -1131,9 +1153,11 @@ int super_ai_load(SaveIn &in)
         for (int k = 0; k < used && in.ok; ++k) {
             SuperWeaponTypeClass const *type = (SuperWeaponTypeClass const *)in.type(ST_SUPER);
             int count = in.i32();
+            int frame = in.version >= 2 ? in.i32() : 0;
             int index = type ? super_index(type) : -1;
             if (!s || index < 0 || !in.ok) continue;
             for (int c = s->get(index); c < count; ++c) s->add(index);
+            if (s->grow(index)) s->fired[index] = frame;
         }
         if (house && in.ok) ++restored;
     }
@@ -1323,25 +1347,87 @@ double super_charge_to_drain(SuperWeaponTypeClass const *type)
 
 // SuperClass::Grant (Antares SuperClass_Grant_InitialReady 0x6CB70C): SW.InitialReady=yes, never fired yet:
 // ready at once.
+// SW.VirtualCharge=yes: the charge counts from the frame it was last fired (0: never) if the house has had a
+// superweapon before (Antares: its shot list exists), so it may be ready at once.
 void super_granted(SuperClass &super)
 {
     SwaiExt const *ext = ext_of(super.Class);
-    if (!ext || !ext->initial_ready || !super.House) return;
-    ShotExt const *s = shots.find(super.House);
-    if (s && s->get(super_index(super.Class)) > 0) return;
-    super.Control.Start();
-    super.Control = 0;
-    super.IsReady = true;
-    super.ReadyFrame = Frame;
-    if (super.Class->UseChargeDrain) super.ChargeDrainState = SuperClass::READY;
+    if (!super.House) return;
+    int index = super_index(super.Class);
+    ShotExt *s = shots.find(super.House);
+    bool known = s != nullptr;
+    // Antares UpdateShotsLastCheckedFrame: the house's list is there from its first grant on
+    if (!s) s = shots.find_or_make(super.House);
+    if (s) s->grow(index);
+    if (!ext) return;
+    if (ext->initial_ready && s->get(index) == 0) {
+        super.Control.Start();
+        super.Control = 0;
+        super.IsReady = true;
+        super.ReadyFrame = Frame;
+        if (super.Class->UseChargeDrain) super.ChargeDrainState = SuperClass::READY;
+        return;
+    }
+    if (!ext->virtual_charge || !known || super.IsReady || super.Class->IsManualControl) return;
+    int since = s->last(index);
+    int left = (int)super.Control - (Frame - since);
+    if (left <= 0) {
+        super.Control.Start();
+        super.Control = 0;
+        super.IsReady = true;
+        super.ReadyFrame = Frame;
+        if (super.Class->UseChargeDrain) super.ChargeDrainState = SuperClass::READY;
+    } else {
+        super.Control = left;
+    }
+    if (logging()) fprintf(stderr, "ares: [%s] SW.VirtualCharge: charging since frame %d, %s\n", super.Class->Name(),
+        since, left <= 0 ? "ready" : "still charging");
+}
+
+// SuperClass::SetOnHold rewritten (Antares SuperClass_SetOnHold 0x6CB4D0) for the charge-drain superweapons.
+bool super_set_on_hold(SuperClass &super, bool on)
+{
+    if (!super.IsPresent || super.IsOneTime || !super.NeedsBuilding || on == super.IsSuspended) return false;
+    SuperWeaponTypeClass const *type = super.Class;
+    if (on || type->IsManualControl) super.Control.Stop();
+    else super.Control.Start();
+    super.IsSuspended = on;
+    if (type->UseChargeDrain) {
+        if (on) {
+            if (super.ChargeDrainState == SuperClass::FIRESTORM_ON) {
+                firestorm_super_deactivated(super);
+                // the drain time that is left turns back into charge time
+                int left = super.Control.Value();
+                int duration = (int)(super.GetRechargeTime() - left / super_charge_to_drain(type));
+                super.Control.Start();
+                super.Control = duration;
+                super.Control.Stop();
+                if (logging()) fprintf(stderr, "ares: [%s] on hold while draining: switched off, %d frames to charge\n", type->Name(), duration);
+            }
+            super.ChargeDrainState = SuperClass::SUSPENDED;
+        } else {
+            super.ChargeDrainState = SuperClass::CHARGING;
+            SwaiExt const *ext = ext_of(type);
+            ShotExt const *s = super.House ? shots.find(super.House) : nullptr;
+            if (!ext || !ext->initial_ready || (s && s->get(super_index(type)) > 0)) {
+                super.Control.Start();
+                super.Control = super.GetRechargeTime();
+            } else {
+                super.IsReady = true;
+                super.ReadyFrame = Frame;
+                super.ChargeDrainState = SuperClass::READY;
+            }
+        }
+    }
+    return true;
 }
 
 // After SuperClass::Discharged's launch (Antares HouseExt::UpdateShootCount).
 void super_count_shot(SuperClass const &super)
 {
-    SwaiExt const *ext = ext_of(super.Class);
-    if (!ext || ext->shots < 0 || !super.House) return;
-    shots.find_or_make(super.House)->add(super_index(super.Class));
+    // every type is counted, with the frame (SW.InitialReady and SW.VirtualCharge ask too)
+    if (!super.House) return;
+    shots.find_or_make(super.House)->fire(super_index(super.Class), Frame);
 }
 
 // SW.Shots: may the house still fire it (Antares SWTypeExt::CanShoot; also in IsAvailable).

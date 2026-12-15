@@ -365,13 +365,14 @@ Module const modules[] = {
     {"SUPR", 1, super_save, super_load},
     {"SWTY", 1, swtypes_save, swtypes_load},
     {"MADE", 1, payload_save, payload_load},
-    {"SWAI", 1, super_ai_save, super_ai_load},
+    {"SWAI", 2, super_ai_save, super_ai_load},
     {"QUEU", 1, buildings_save, buildings_load},
     {"BOMB", 1, bombs_save, bombs_load},
     {"TRIG", 1, trigger_save, trigger_load},
     {"KEYS", 1, keys_save, keys_load},
     {"TUNL", 1, tunnel_save, tunnel_load},
     {"BFIX", 1, bldfix_save, bldfix_load},
+    {"URBN", 1, urban_save, urban_load},
     {"DEGR", 1, degrade_save, degrade_load},
 };
 int const module_count = (int)(sizeof modules / sizeof *modules);

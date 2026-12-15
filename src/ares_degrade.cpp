@@ -71,6 +71,7 @@ bool degrades(HouseClass const *house)
 void degrade_read_rules(CCINIClass &ini)
 {
     rulesmisc_read_rules(ini);
+    togglepower_read_rules(ini);
     char text[64];
     enabled_rule = ini.Get_Bool("General", "Degrade.Enabled", enabled_rule);
     if (present(ini, "General", "Degrade.Percentage", text, sizeof text)) {

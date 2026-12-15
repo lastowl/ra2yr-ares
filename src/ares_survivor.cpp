@@ -18,7 +18,8 @@
 // cell around the wreck (a crew member 144 leptons out, a passenger 128), by parachute when the wreck
 // is more than two levels up (the game killed the cargo of a vehicle that high); a destruction that
 // ignores defences leaves nobody. Survivors guard (human players') or hunt.
-// Not ported: Survivor.Pilots (crew count; Mental Omega sets none), a hijacker's mind control handed
+//   [TechnoType] Survivor.Pilots= how many crew members can get out (default: one if Crewed=yes, else none).
+// Not ported: a hijacker's mind control handed
 // over, HijackerKillPilots/HijackerOneTime, the hijacker's own health and veterancy (the game's random
 // health is kept), KillDriver's no-crew flag (ares_killdriver.cpp captures instead), clearing a full
 // cell under a parachute, the aircraft hook (0x41668B: Mental Omega sets these keys on no aircraft and
@@ -54,6 +55,7 @@ struct Survivors {
     char pilot[SIDES][32];             // Survivor.Side<n>= names ("" unset); looked up when used
     int pilot_chance[3] = {-1, -1, -1};      // rookie, veteran, elite; -1: CrewEscape
     int passenger_chance[3] = {-1, -1, -1};  // -1: the default
+    int pilots = -1;                         // Survivor.Pilots; -1: one if Crewed, else none
     Survivors() { memset(pilot, 0, sizeof pilot); }
 };
 ExtMap<TechnoTypeClass, Survivors> types;
@@ -167,6 +169,8 @@ void survivor_read_type(TechnoTypeClass const &type, CCINIClass &ini)
     int pilot[3] = {-1, -1, -1}, passenger[3] = {-1, -1, -1};
     bool has_pilot = read_promotable(ini, section, "PilotChance", pilot);
     bool has_passenger = read_promotable(ini, section, "PassengerChance", passenger);
+    int pilots = -1;
+    bool has_pilots = read_int(ini, section, "Survivor.Pilots", pilots);
     char names[SIDES][32];
     bool has_side = false;
     char key[32];
@@ -176,8 +180,9 @@ void survivor_read_type(TechnoTypeClass const &type, CCINIClass &ini)
         snprintf(key, sizeof key, "Survivor.Side%d", i);
         if (ini.Get_String(section, key, "", names[i], sizeof names[i]) > 0) has_side = true;
     }
-    if (!has_pilot && !has_passenger && !has_side) return;
+    if (!has_pilot && !has_passenger && !has_side && !has_pilots) return;
     Survivors &s = *types.find_or_make(&type);
+    if (has_pilots) s.pilots = pilots;
     for (int r = 0; r < 3; ++r) {
         if (pilot[r] != -1) s.pilot_chance[r] = pilot[r];
         if (passenger[r] != -1) s.passenger_chance[r] = passenger[r];
@@ -192,6 +197,20 @@ void survivor_read_type(TechnoTypeClass const &type, CCINIClass &ini)
         }
         snprintf(s.pilot[i], sizeof s.pilot[i], "%s", names[i]);
     }
+}
+
+// TechnoClass::How_Many_Survivors (Antares TechnoClass_GetCrewCount 0x6F3950): Survivor.Pilots, else one
+// for a Crewed type.
+int survivor_crew_count(TechnoClass const *techno)
+{
+    TechnoTypeClass const *type = techno ? techno->Techno_Type_Class() : NULL;
+    if (!type) return 0;
+    Survivors const *s = types.find(type);
+    if (s && s->pilots >= 0) {
+        if (log_on()) { ++logged; fprintf(stderr, "ares: survivor %s has %d pilots\n", type->Name(), s->pilots); }
+        return s->pilots;
+    }
+    return type->IsCrew ? 1 : 0;
 }
 
 void survivor_type_removed(AbstractTypeClass const *type) { types.remove((TechnoTypeClass const *)type); }
@@ -237,7 +256,7 @@ void unit_survivors(UnitClass *unit, TechnoClass *killer, bool select, bool igno
         int chance = s ? s->pilot_chance[rank] : -1;
         if (chance < 0) chance = (int)(Rule->CrewEscape * 100);
         if (type->IsCrew && chance > 0) {
-            int crew = 1;  // Survivor.Pilots: not ported, the game's one for a Crewed type
+            int crew = survivor_crew_count(unit);  // Survivor.Pilots
             for (int i = 0; i < crew; ++i) {
                 InfantryTypeClass const *pilot_type = unit->Crew_Type();
                 if (!pilot_type) continue;

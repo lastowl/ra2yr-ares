@@ -28,9 +28,8 @@
 //   - healers (negative damage) heal any damaged techno their weapon allows: infantry no longer only
 //     infantry, vehicles no longer only vehicles; the threat scan for healers covers all allied kinds; a
 //     computer player's healer keeps allied targets and drops enemy ones (others: the opposite).
-// Not ported: Operator= (not in this port: everything counts as operated, so the operator dim never
-// applies), spotlights on non-buildings (HasSpotlight on units/infantry/aircraft, Spotlight.AttachedTo,
-// Spotlight.Disable*: Mental Omega has spotlights only on buildings), the factory queue update and spotlight
+// Operator= (ares_technoart.cpp) dims a vehicle without its operator by DeactivateDimOperator; spotlights on
+// non-buildings are ares_technoart.cpp's. Not ported: the factory queue update and spotlight
 // re-creation on (de)activation, the teleport locomotor's alpha dirty area (0x71944E: no Mental Omega
 // techno with an AlphaImage teleports).
 #include "always.h"
@@ -432,10 +431,10 @@ bool htech_powered(TechnoClass const *t)
 }
 
 // TechnoClass::Reactivate's abort (Antares TechnoClass_Activate 0x70FBE0): not under EMP, not unpowered
-// (Operator= is not in this port).
+// or not operated (Operator=).
 bool htech_may_activate(TechnoClass const *t)
 {
-    bool ok = !t->IsUnderEMP() && htech_powered(t);
+    bool ok = !t->IsUnderEMP() && htech_powered(t) && technoart_operated(t);
     static int told = 0;
     if (!ok) say(told, 5, "%s stays deactivated (EMP or no power)", t->TClass->Name());
     return ok;
@@ -448,7 +447,7 @@ int htech_deactivate_dim(UnitClass const *u, int brightness)
     if (u->IsUnderEMP()) {
         factor = rules.dim_emp;
     } else if (u->IsDeactivated()) {
-        factor = rules.dim_powered;   // operated: Operator= is not in this port
+        factor = technoart_operated(u) ? rules.dim_powered : rules.dim_operator;
     }
     return (int)(brightness * factor);
 }

@@ -3,6 +3,7 @@
 // Antares (vendor/antares/src/Misc/SWTypes/UnitDelivery.cpp, GenericWarhead.cpp, Ext/SWType/Body.cpp),
 // Copyright (c) 2008+, All Ares Contributors.
 //   Type=UnitDelivery: Deliver.Types= placed around the target (Deliver.Owner, Deliver.BaseNormal not yet);
+//   Deliver.Buildups= (yes): a delivered building plays its buildup;
 //   Type=GenericWarhead: SW.Warhead= and SW.Damage= at the target;
 //   Action=Custom: the superweapon takes a target (the nuke's action; Cursor=/NoCursor= in ares_cursor.cpp);
 //   any type: Money.Amount= (paid or, if negative, charged at the launch; not enough money: no launch),
@@ -65,6 +66,7 @@ struct SuperExt {
     int damage = 0;
     TechnoTypeClass const *deliver[DELIVER_MAX];
     int deliver_count = 0;
+    bool deliver_buildups = true;   // Deliver.Buildups=
     // Availability (Antares SWTypeExt::IsAvailable): SW.AllowPlayer/AllowAI, SW.RequiredHouses/ForbiddenHouses,
     // SW.AuxBuildings (one owned), SW.NegBuildings (none owned).
     bool allow_player = true, allow_ai = true;
@@ -110,21 +112,50 @@ TechnoTypeClass const *techno_type_named(char const *name)
     return nullptr;
 }
 
-// Antares UnitDeliveryStateMachine::PlaceUnits, simplified: each type on the target or the nearest cell it
-// can stand on.
+// Antares UnitDeliveryStateMachine::PlaceUnits: each type centred on the target, moved to the nearest place
+// it fits (a building: on buildable ground for its whole foundation, unless PlaceAnywhere=yes).
 void deliver(SuperExt const &ext, HouseClass *house, Cell const &cell)
 {
     for (int i = 0; i < ext.deliver_count; ++i) {
         TechnoTypeClass const *type = ext.deliver[i];
         ObjectClass *object = type->Create_One_Of(house);
         if (!object) continue;
-        bool placed = object->Unlimbo(Map[cell].Center_Coord());
-        if (!placed && type->Fetch_RTTI() != RTTI_BUILDINGTYPE) {
-            Cell spot = Map.Nearby_Location(cell, type->Speed);
-            if (spot != CELL_NONE) placed = object->Unlimbo(Map[spot].Center_Coord());
+        bool building = type->Fetch_RTTI() == RTTI_BUILDINGTYPE;
+        int ex = 1, ey = 1;
+        SpeedType speed = SPEED_TRACK;
+        MZoneType zone = MZONE_NORMAL;
+        bool buildable = false, anywhere = false;
+        if (building) {
+            BuildingTypeClass const *bt = (BuildingTypeClass const *)type;
+            ex = bt->Width();
+            ey = bt->Height(true);
+            anywhere = bt->IsCanPlaceAnywhere;
+            if (type->Speed == SPEED_FLOAT) speed = SPEED_FLOAT;
+            else buildable = true;
+        } else if (type->Fetch_RTTI() != RTTI_AIRCRAFTTYPE) {
+            speed = type->Speed;
+            zone = type->MZone;
+        }
+        Cell place(cell.X - ex / 2, cell.Y - ey / 2);
+        if (!anywhere)
+            place = Map.Nearby_Location(place, speed, -1, zone, false, Point2D(ex, ey), true, false, false, false, Cell(0, 0), false, buildable);
+        // the mission before placing: a building builds up (Deliver.Buildups=yes) or guards; anything else
+        // guards for a human player and hunts for the computer.
+        if (building && ext.deliver_buildups) object->Assign_Mission(MISSION_CONSTRUCTION);
+        else object->Assign_Mission((building || (house && house->IsHuman)) ? MISSION_GUARD : MISSION_HUNT);
+        bool placed = false;
+        if (place != CELL_NONE && Map.In_Radar(place)) {
+            Coord at = Map[place].Cell_Coord();
+            if (!building) at = Map[place].Center_Coord();
+            placed = object->Unlimbo(at, building ? DIR_N : (Dir256)((((int)place.X + (int)place.Y * 512) & 7) << 5));
+        }
+        if (placed && building && ext.deliver_buildups) {
+            ((BuildingClass *)object)->Revealed(house);
+            ((BuildingClass *)object)->IsReadyToCommence = true;
         }
         if (!placed) delete object;
-        if (logging()) fprintf(stderr, "ares: delivered %s %s\n", type->Name(), placed ? "placed" : "refused");
+        if (logging()) fprintf(stderr, "ares: delivered %s %s%s\n", type->Name(), placed ? "placed" : "refused",
+            placed && building ? (ext.deliver_buildups ? " (buildup)" : " (no buildup)") : "");
     }
 }
 
@@ -263,6 +294,7 @@ void super_read_type(SuperWeaponTypeClass &type, CCINIClass &ini)
         ext.ball = strcmpi(text, "none") ? AnimTypeClass::Find_Or_Make(text) : nullptr;
     }
     if (ini.Get_String(section, "EMPulse.Cannons", "", text, sizeof text) && text[0]) ext.cannon_count = building_list(text, ext.cannons, 16);
+    ext.deliver_buildups = ini.Get_Bool(section, "Deliver.Buildups", ext.deliver_buildups);
     if (ini.Get_String(section, "Deliver.Types", "", text, sizeof text) && text[0]) {
         ext.deliver_count = 0;
         for (char *name = strtok(text, ", \t"); name && ext.deliver_count < DELIVER_MAX; name = strtok(NULL, ", \t"))
@@ -277,6 +309,7 @@ void super_read_type(SuperWeaponTypeClass &type, CCINIClass &ini)
     hunter_read_super(type, ini);
     swtypes_read_super(type, ini);
     house_read_super(type, ini);
+    cameo_read_super(type, ini);
     firestorm_read_super(type, ini);
     chronosphere_read_super(type, ini);
     buildings_read_super(type, ini);

@@ -545,26 +545,26 @@
   {
    "file": "src/sidebar.cpp",
    "old": "\t\t\t\t\tShapeSet const * shapefile = NULL;\n",
-   "new": "\t\t\t\t\tShapeSet const * shapefile = NULL;\n\t\t\t\t\tSurface * cameo_pcx = NULL;\n",
-   "why": "The cameo PCX (Ares), if any."
+   "new": "\t\t\t\t\tShapeSet const * shapefile = NULL;\n\t\t\t\t\tSurface * cameo_pcx = NULL;\n\t\t\t\t\tConvertClass * cameo_convert = NULL;\n",
+   "why": "The cameo PCX (Ares), if any. And its palette (Ares CameoPalette/SidebarPalette)."
   },
   {
    "file": "src/sidebar.cpp",
    "old": "\t\t\t\t\t\t\t\tshapefile = (ShapeSet const *)obj->Get_Cameo_Data();\n",
-   "new": "\t\t\t\t\t\t\t\tshapefile = (ShapeSet const *)obj->Get_Cameo_Data();\n\t\t\t\t\t\t\t\tif (ares::enabled) cameo_pcx = ares::techno_cameo_pcx(obj);\n",
-   "why": "Antares StripClass_Draw_TechnoType_PCX (0x6A980A): CameoPCX/AltCameoPCX."
+   "new": "\t\t\t\t\t\t\t\tshapefile = (ShapeSet const *)obj->Get_Cameo_Data();\n\t\t\t\t\t\t\t\tif (ares::enabled) cameo_pcx = ares::techno_cameo_pcx(obj);\n\t\t\t\t\t\t\t\tif (ares::enabled) cameo_convert = ares::techno_cameo_palette(obj);\n",
+   "why": "Antares StripClass_Draw_TechnoType_PCX (0x6A980A): CameoPCX/AltCameoPCX. Antares StripClass_Draw_Main (0x6A9A2A): CameoPalette."
   },
   {
    "file": "src/sidebar.cpp",
    "old": "\t\t\t\t\t\t\tshapefile = Get_Special_Cameo(spc);\n",
-   "new": "\t\t\t\t\t\t\tshapefile = Get_Special_Cameo(spc);\n\t\t\t\t\t\t\tif (ares::enabled) cameo_pcx = ares::super_cameo_pcx(SuperWeaponTypes[spc]);\n",
-   "why": "Antares StripClass_Draw_SuperWeapon_PCX (0x6A9952): SidebarPCX."
+   "new": "\t\t\t\t\t\t\tshapefile = Get_Special_Cameo(spc);\n\t\t\t\t\t\t\tif (ares::enabled) cameo_pcx = ares::super_cameo_pcx(SuperWeaponTypes[spc]);\n\t\t\t\t\t\t\tif (ares::enabled) cameo_convert = ares::super_cameo_palette(SuperWeaponTypes[spc]);\n",
+   "why": "Antares StripClass_Draw_SuperWeapon_PCX (0x6A9952): SidebarPCX. Antares StripClass_Draw_SuperWeapon (0x6A9948): SidebarPalette."
   },
   {
    "file": "src/sidebar.cpp",
    "old": "\t\t\t\t\tif (shapefile != NULL) {\n\t\t\t\t\t\tDraw_Shape(*SidebarSurface, *CameoDrawer, shapefile, 0, Point2D(x, y), rect, SHAPE_WIN_REL);",
-   "new": "\t\t\t\t\tif (cameo_pcx != NULL) {\n\t\t\t\t\t\tares::draw_cameo_pcx(*SidebarSurface, *cameo_pcx, x, y);\n\t\t\t\t\t} else if (shapefile != NULL) {\n\t\t\t\t\t\tDraw_Shape(*SidebarSurface, *CameoDrawer, shapefile, 0, Point2D(x, y), rect, SHAPE_WIN_REL);",
-   "why": "Antares StripClass_Draw_SkipSHPForPCX/DrawPCX (0x6A99F3, 0x6A9A43): the PCX in place of the SHP."
+   "new": "\t\t\t\t\tif (cameo_pcx != NULL) {\n\t\t\t\t\t\tares::draw_cameo_pcx(*SidebarSurface, *cameo_pcx, x, y);\n\t\t\t\t\t} else if (shapefile != NULL) {\n\t\t\t\t\t\tDraw_Shape(*SidebarSurface, *(cameo_convert != NULL ? cameo_convert : CameoDrawer), shapefile, 0, Point2D(x, y), rect, SHAPE_WIN_REL);",
+   "why": "Antares StripClass_Draw_SkipSHPForPCX/DrawPCX (0x6A99F3, 0x6A9A43): the PCX in place of the SHP. The SHP through CameoPalette/SidebarPalette when set (0x6A9A2A)."
   },
   {
    "file": "src/suprtype.cpp",
@@ -1725,13 +1725,13 @@
   {
    "file": "src/techno.cpp",
    "old": "WAVE_SONIC, (TechnoClass *)target);\n\t\t\t\t}\n",
-   "new": "WAVE_SONIC, (TechnoClass *)target);\n\t\t\t\t\tif (ares::enabled) ares::wave_created(Wave, weapon);\n\t\t\t\t}\n",
+   "new": "WAVE_SONIC, (TechnoClass *)target);\n\t\t\t\t\tif (ares::enabled) ares::wave_created(Wave, weapon, this);\n\t\t\t\t}\n",
    "why": "Antares TechnoClass_Fire_SonicWave (0x6FF449, WeaponTypeExt::CreateWave): the wave knows its weapon (Wave.Color, Wave.ReverseAgainst*)."
   },
   {
    "file": "src/techno.cpp",
    "old": "WaveType(3), (TechnoClass *)target);\n\t\t\t\t\t}\n",
-   "new": "WaveType(3), (TechnoClass *)target);\n\t\t\t\t\t\tif (ares::enabled) ares::wave_created(Wave, weapon);\n\t\t\t\t\t}\n",
+   "new": "WaveType(3), (TechnoClass *)target);\n\t\t\t\t\t\tif (ares::enabled) ares::wave_created(Wave, weapon, this);\n\t\t\t\t\t}\n",
    "why": "Antares TechnoClass_Fire_OtherWaves (0x6FF5F5, WeaponTypeExt::CreateWave): the magnetron wave knows its weapon."
   },
   {
@@ -2554,7 +2554,7 @@
    "file": "src/infantry.cpp",
    "old": "\t\t\t\t\t\tif (tech->Strength == ttype->MaxStrength) {",
    "new": "\t\t\t\t\t\tif (tech->Strength == ttype->MaxStrength || (ares::enabled && !ares::engineer_repairable(tech->Class))) {",
-   "why": "Ares's EngineerRepairable (ares/src/ares_buildbeh.cpp): an engineer that reaches the building leaves it as if it were whole (Antares InfantryClass_UpdatePosition_EngineerRepairsFriendly 0x519FAF; its rubble part is not ported)."
+   "why": "Ares's EngineerRepairable (ares/src/ares_buildbeh.cpp): an engineer that reaches the building leaves it as if it were whole (Antares InfantryClass_UpdatePosition_EngineerRepairsFriendly 0x519FAF; its rubble part is ares_urban.cpp's)."
   },
   {
    "file": "src/building.cpp",
@@ -3285,7 +3285,7 @@
   {
    "file": "src/techno.cpp",
    "old": "\t\t\t\t} else if (weapon->IsMagBeam) {\n",
-   "new": "\t\t\t\t} else if (ares::enabled && ares::wave_laser_type(weapon) != 0) {\n\t\t\t\t\tWave = new WaveClass(target_coord, fire_coord, this, WaveType(ares::wave_laser_type(weapon)), (TechnoClass *)target);\n\t\t\t\t\tares::wave_created(Wave, weapon);\n\t\t\t\t} else if (weapon->IsMagBeam) {\n",
+   "new": "\t\t\t\t} else if (ares::enabled && ares::wave_laser_type(weapon) != 0) {\n\t\t\t\t\tWave = new WaveClass(target_coord, fire_coord, this, WaveType(ares::wave_laser_type(weapon)), (TechnoClass *)target);\n\t\t\t\t\tares::wave_created(Wave, weapon, this);\n\t\t\t\t} else if (weapon->IsMagBeam) {\n",
    "why": "Antares TechnoClass_Fire_OtherWaves (0x6FF5F5 in TechnoClass::Fire_At 0x6FDD50): Wave.IsLaser / Wave.IsBigLaser fire a laser wave (ares_wavelaser.cpp; none on an IsMagBeam weapon)."
   },
   {
@@ -5061,7 +5061,7 @@
   {
    "file": "src/techno.cpp",
    "old": "\tares::trigger_techno_removed(this);\n",
-   "new": "\tares::trigger_techno_removed(this);\n\tares::tunnel_techno_removed(this);\n\tares::bldfix_building_removed(this);\n",
+   "new": "\tares::trigger_techno_removed(this);\n\tares::tunnel_techno_removed(this);\n\tares::bldfix_building_removed(this);\n\tares::urban_building_removed(this);\n",
    "why": "Antares HouseExt InvalidatePointer (a passenger gone leaves its tunnel hold, ares_tunnel.cpp) and BuildingExt's per-building data dropped (ares_bldfix.cpp)."
   },
   {
@@ -7350,6 +7350,180 @@
    "old": "\t\t} else {\n\t\t\tif (Target->BunkerLinkedItem != NULL) {\n\t\t\t\tAs_Building(Target->BunkerLinkedItem)->ClearBunker();\n",
    "new": "\t\t} else {\n\t\t\tif (ares::enabled && ares::temporal_abduct(Owner, Target)) { FUN_0071ADB0(); return; }\n\t\t\tif (Target->BunkerLinkedItem != NULL) {\n\t\t\t\tAs_Building(Target->BunkerLinkedItem)->ClearBunker();\n",
    "why": "Antares TemporalClass_Update_Abductor (0x71AAAC): Abductor.Temporal takes the erased target in (ares_abduct.cpp)."
+  },
+  {
+   "file": "src/wave.cpp",
+   "old": "void WaveClass::AI(void)\n{\n\tint i;\n\tswitch (Type) {\n",
+   "new": "void WaveClass::AI(void)\n{\n\tint i;\n\tif (ares::enabled) {\n\t\tWeaponTypeClass const *ares_weapon = ares::fx_wave_weapon(this);\n\t\tif (ares_weapon != NULL) {\n\t\t\tif (ares_weapon->AmbientDamage) {\n\t\t\t\tares::wave_ambient_damage(ares_weapon);\n\t\t\t\tfor (i = 0; i < AffectedCells.Count(); i++) {\n\t\t\t\t\tSonic_Damage(AffectedCells[i]->Cell_Coord());\n\t\t\t\t}\n\t\t\t}\n\t\t\tswitch (Type) {\n\t\t\t\tcase 3:\n\t\t\t\tcase WAVE_SONIC:\n\t\t\t\t\tUpdate_Wave();\n\t\t\t\t\tWaveEC -= 1;\n\t\t\t\t\tif (WaveEC < 0) {\n\t\t\t\t\t\tDelete_Me();\n\t\t\t\t\t\treturn;\n\t\t\t\t\t}\n\t\t\t\t\tBASECLASS::AI();\n\t\t\t\t\treturn;\n\t\t\t\tcase WAVE_BIG_LASER:\n\t\t\t\tcase WAVE_LASER:\n\t\t\t\t\tLaserEC -= 6;\n\t\t\t\t\tif (LaserEC < 32) {\n\t\t\t\t\t\tDelete_Me();\n\t\t\t\t\t}\n\t\t\t\t\treturn;\n\t\t\t}\n\t\t\treturn;\n\t\t}\n\t}\n\tswitch (Type) {\n",
+   "why": "Antares WaveClass_Update (0x760F50, a replacement of WaveClass::AI): with the wave's weapon known, the cells it covers take damage each frame only when the weapon's AmbientDamage is not 0, for every wave type (the game: always, sonic waves only)."
+  },
+  {
+   "file": "src/techno.cpp",
+   "old": "int TechnoClass::How_Many_Survivors(void) const\n{\n",
+   "new": "int TechnoClass::How_Many_Survivors(void) const\n{\n\tif (ares::enabled) return(ares::survivor_crew_count(this));\n",
+   "why": "Antares TechnoClass_GetCrewCount (0x6F3950): Survivor.Pilots, else one for a Crewed type."
+  },
+  {
+   "file": "src/super.cpp",
+   "old": "\t\t\t\tif (Rule->MutateExplosion) {\n\t\t\t\t\tExplosion_Damage(coord, 10000, NULL, Rule->MutateExplosionWarhead, false, House);\n",
+   "new": "\t\t\t\tif (ares::enabled && ares::swtypes_mutate(this, cell, coord)) {\n\t\t\t\t} else if (Rule->MutateExplosion) {\n\t\t\t\t\tExplosion_Damage(coord, 10000, NULL, Rule->MutateExplosionWarhead, false, House);\n",
+   "why": "Antares SW_GeneticMutator::Activate: Mutate.Explosion/IgnoreCyborg/IgnoreNotHuman/KillNatural with SW.Damage, SW.Warhead, SW.Range and SW.AffectsHouse/Target (ares_swtypes.cpp)."
+  },
+  {
+   "file": "src/techno.cpp",
+   "old": "\tif (BASECLASS::Unlimbo(coord, dir)) {\n\t\tIsInPlayfield = Map.In_Local_Radar(coord.As_Cell());\n",
+   "new": "\tif (BASECLASS::Unlimbo(coord, dir)) {\n\t\tif (ares::enabled) ares::spotlight_put(this);\n\t\tIsInPlayfield = Map.In_Local_Radar(coord.As_Cell());\n",
+   "why": "Antares TechnoClass_Put_1/2 (0x6F6D0E, 0x6F6F20 in TechnoClass::Unlimbo 0x6F6CA0): a HasSpotlight=yes vehicle, infantry or aircraft gets a spotlight (ares_technoart.cpp)."
+  },
+  {
+   "file": "src/blight.cpp",
+   "old": "BuildingLightClass::~BuildingLightClass(void)\n{\n\tLimbo();\n",
+   "new": "BuildingLightClass::~BuildingLightClass(void)\n{\n\tif (ares::enabled) ares::spotlight_gone(this);\n\tLimbo();\n",
+   "why": "Antares BuildingLightClass_SDDTOR (0x4370C0): the techno carrying the spotlight forgets it (map work only)."
+  },
+  {
+   "file": "src/blight.cpp",
+   "old": "\tcase LIGHT_BEHAVIOR_SWEEP: {\n\t\tSpeed += Acceleration;\n",
+   "new": "\tcase LIGHT_BEHAVIOR_SWEEP: {\n\t\tif (ares::enabled) {\n\t\t\tCoord ares_at;\n\t\t\tif (ares::spotlight_follow(Owner, ares_at)) {\n\t\t\t\tRotationPivot = ares_at;\n\t\t\t\tRotationTarget = ares_at;\n\t\t\t}\n\t\t}\n\t\tSpeed += Acceleration;\n",
+   "why": "Antares BuildingLightClass_Update (0x436459 in BuildingLightClass::AI 0x4361D0): a non-building's spotlight points Spotlight.Distance ahead of its body or turret (Spotlight.AttachedTo) instead of sweeping."
+  },
+  {
+   "file": "src/blight.cpp",
+   "old": "\tSpotLightClass * spotlight = new SpotLightClass(Get_Coord(), 0x10);\n",
+   "new": "\tSpotLightClass * spotlight = new SpotLightClass(Get_Coord(), 0x10);\n\tif (ares::enabled) spotlight->Disable(ares::spotlight_flags(Owner));\n",
+   "why": "Antares BuildingLightClass_Draw_Spotlight (0x435CD3): Spotlight.DisableColor/Red/Green/Blue."
+  },
+  {
+   "file": "src/object.cpp",
+   "old": "\t\t\t\t\tif (Class_Of()->UseLineTrail) {\n\t\t\t\t\t\tLineTrailer = new LineTrail();\n",
+   "new": "\t\t\t\t\tif ((!ares::enabled || Class_Of() != NULL) && Class_Of()->UseLineTrail) {\n\t\t\t\t\t\tLineTrailer = new LineTrail();\n",
+   "why": "ObjectClass::Unlimbo reads Class_Of()->UseLineTrail outside its objclass != NULL test; a spotlight (BuildingLightClass, no type) placed by Ares's HasSpotlight on a unit faulted there. A decompilation slip (with Ares off it is unchanged)."
+  },
+  {
+   "file": "src/infantry.cpp",
+   "old": "\t\tbuilding->Occupants.Add(this);\n",
+   "new": "\t\tbuilding->Occupants.Add(this);\n\t\tif (ares::enabled) ares::urban_occupier_entered(this, building);\n",
+   "why": "Ares urban combat (ares/src/ares_urban.cpp): Antares InfantryClass_GarrisonBuilding_OccupierEntered (0x52297F): an occupier entering another house's Bunker.Raidable= building raids it."
+  },
+  {
+   "file": "src/building.cpp",
+   "old": "\tScenarioInit--;\n\tOccupants.Delete_All();\n\tUpdateThreatInCell(Get_Cell_Ptr());\n}",
+   "new": "\tScenarioInit--;\n\tOccupants.Delete_All();\n\tUpdateThreatInCell(Get_Cell_Ptr());\n\tif (ares::enabled) ares::urban_eval_raid(this);\n}",
+   "why": "Ares urban combat (ares/src/ares_urban.cpp): Antares BuildingClass_UnloadOccupants_AllOccupantsHaveLeft (0x4581CD): an emptied raided building goes back to its owner."
+  },
+  {
+   "file": "src/building.cpp",
+   "old": "\tOccupants.Resize(capacity, 0);\n\tUpdateThreatInCell(Get_Cell_Ptr());\n}",
+   "new": "\tOccupants.Resize(capacity, 0);\n\tUpdateThreatInCell(Get_Cell_Ptr());\n\tif (ares::enabled) ares::urban_eval_raid(this);\n}",
+   "why": "Ares urban combat (ares/src/ares_urban.cpp): Antares BuildingClass_KillOccupiers_EachOccupierKilled/AllOccupantsKilled (0x4586CA, 0x458729): a raided building whose occupants were killed goes back to its owner."
+  },
+  {
+   "file": "src/building.cpp",
+   "old": "\tif (IsBeingDrained() || Class->IsUnsellable) {",
+   "new": "\tif (IsBeingDrained() || Class->IsUnsellable || (ares::enabled && ares::urban_raided(this))) {",
+   "why": "Ares urban combat (ares/src/ares_urban.cpp): Antares BuildingClass_IsSellable (0x4494D2): a raided building cannot be sold."
+  },
+  {
+   "file": "src/building.cpp",
+   "old": "\tDrop_Debris(WhomToRepay);\n\tKill_Cargo(source);\n}",
+   "new": "\tif (ares::enabled) ares::urban_destroyed(this);\n\tDrop_Debris(WhomToRepay);\n\tKill_Cargo(source);\n}",
+   "why": "Ares urban combat (ares/src/ares_urban.cpp): Antares BuildingClass_Destroy_RubbleYell/KickOutOfRubble (0x441F12, 0x441F2C): a destroyed building with Rubble.Destroyed= becomes its rubble before the survivors come out; the units on its cells are moved off."
+  },
+  {
+   "file": "src/infantry.cpp",
+   "old": "\t\tif (bldg->HealthRatio == Rule->ConditionGreen) {\n\t\t\treturn(bldg->Class->Grinding ? ACTION_EATEN : ACTION_NO_GREPAIR);",
+   "new": "\t\tif (ares::enabled && House->Is_Ally(bldg) && ares::urban_is_rubble(bldg->Class)) {\n\t\t\treturn(ACTION_GREPAIR);\n\t\t}\n\t\tif (bldg->HealthRatio == Rule->ConditionGreen) {\n\t\t\treturn(bldg->Class->Grinding ? ACTION_EATEN : ACTION_NO_GREPAIR);",
+   "why": "Ares urban combat (ares/src/ares_urban.cpp): Antares InfantryClass_GetActionOnObject_EngineerOverFriendlyBuilding (0x51E635): an engineer over allied rubble (Rubble.Intact=) shows the repair cursor."
+  },
+  {
+   "file": "src/infantry.cpp",
+   "old": "\t\t\t\t\t\tTechnoTypeClass const * ttype = tech->Techno_Type_Class();\n",
+   "new": "\t\t\t\t\t\tif (ares::enabled && tech->Fetch_RTTI() == RTTI_BUILDING && ares::urban_rebuild((BuildingClass *)tech, this)) {\n\t\t\t\t\t\t\treturn;\n\t\t\t\t\t\t}\n\t\t\t\t\t\tTechnoTypeClass const * ttype = tech->Techno_Type_Class();\n",
+   "why": "Ares urban combat (ares/src/ares_urban.cpp): Antares InfantryClass_UpdatePosition_EngineerRepairsFriendly (0x519FAF): an engineer reaching allied rubble rebuilds it into its Rubble.Intact= and comes back out."
+  },
+  {
+   "file": "src/building.cpp",
+   "old": "\t\t\t\tif (cellptr->Overlay == OVERLAY_BRICK_WALL || cellptr->Overlay == OVERLAY_SANDBAG_WALL) {",
+   "new": "\t\t\t\tif (ares::enabled ? ares::overlay_is_wall(cellptr->Overlay) : (cellptr->Overlay == OVERLAY_BRICK_WALL || cellptr->Overlay == OVERLAY_SANDBAG_WALL)) {",
+   "why": "Ares walls and gates without the hardcoded overlays (ares/src/ares_buildbeh.cpp): Antares BuildingClass_Put (0x440709): a wall tower put on any Wall=yes overlay of its owner's sells it."
+  },
+  {
+   "file": "src/building.cpp",
+   "old": "\t\t\t\t\tif (cellptr->Overlay == OVERLAY_BRICK_WALL || cellptr->Overlay == OVERLAY_SANDBAG_WALL || cellptr->Overlay == OVERLAY_NOD_WALL) {",
+   "new": "\t\t\t\t\tif (ares::enabled ? ares::overlay_is_wall(cellptr->Overlay) : (cellptr->Overlay == OVERLAY_BRICK_WALL || cellptr->Overlay == OVERLAY_SANDBAG_WALL || cellptr->Overlay == OVERLAY_NOD_WALL)) {",
+   "why": "Ares walls and gates without the hardcoded overlays (ares/src/ares_buildbeh.cpp): Antares BuildingClass_Put (0x440709): a gate put on any Wall=yes overlay of its owner's sells it."
+  },
+  {
+   "file": "src/cell.cpp",
+   "old": "\t\tif (Overlay == OVERLAY_GDI_WALL || Overlay == OVERLAY_NOD_WALL || (int)Overlay == 0xF3) {",
+   "new": "\t\tif (ares::enabled ? ares::overlay_is_wall(Overlay) : (Overlay == OVERLAY_GDI_WALL || Overlay == OVERLAY_NOD_WALL || (int)Overlay == 0xF3)) {",
+   "why": "Ares walls and gates without the hardcoded overlays (ares/src/ares_buildbeh.cpp): Antares CellClass_AttachesToNeighbourOverlay (0x480534): any Wall=yes overlay is a wall its neighbours connect to."
+  },
+  {
+   "file": "src/cell.cpp",
+   "old": "\t\tif (Overlay == 2 || Overlay == 0) {\n",
+   "new": "\t\tif (ares::enabled && what != 0 && owner == who && ares::gate_on_wall(Overlay, OverlayData, what)) {\n\t\t\treturn true;\n\t\t}\n\t\tif (Overlay == 2 || Overlay == 0) {\n",
+   "why": "Ares walls and gates without the hardcoded overlays (ares/src/ares_buildbeh.cpp): Antares CellClass_CanThisExistHere_GateOnWall (0x47C8AB): a Gate=yes building may be placed on any wall of its owner's, a wall's building on its fully built wall; the hardcoded towers and gates are checked after."
+  },
+  {
+   "file": "src/house.cpp",
+   "old": "float HouseClass::Give_Tiberium(float amount, int slot)\n{\n",
+   "new": "float HouseClass::Give_Tiberium(float amount, int slot)\n{\n\tif (ares::enabled) return(ares::house_give_tiberium(this, amount, slot));\n",
+   "why": "Ares Tiberium storage and spills (ares/src/ares_storage.cpp): Antares HouseClass_GiveTiberium_Storage (0x4F9610): Tiberian Sun's storage restored: a human player's or a campaign's ore goes into the silos up to the capacity."
+  },
+  {
+   "file": "src/unit.cpp",
+   "old": "\t\t\t\t\t\t\towner->Give_Tiberium(removed, slot);\n\t\t\t\t\t\t\tif (bonus > 0.0f) owner->Give_Tiberium(bonus, slot);\n",
+   "new": "\t\t\t\t\t\t\tif (ares::enabled) {\n\t\t\t\t\t\t\t\tares::deposit_tiberium(building, removed, bonus, slot);\n\t\t\t\t\t\t\t} else {\n\t\t\t\t\t\t\towner->Give_Tiberium(removed, slot);\n\t\t\t\t\t\t\tif (bonus > 0.0f) owner->Give_Tiberium(bonus, slot);\n\t\t\t\t\t\t\t}\n",
+   "why": "Ares Tiberium storage and spills (ares/src/ares_storage.cpp): Antares UnitClass_Mi_Unload_Storage (0x73E4A2): the harvester's load goes on the bank, or into the silos with the refinery's Refinery.UseStorage=; the purifier bonus on the bank."
+  },
+  {
+   "file": "src/infantry.cpp",
+   "old": "\t\t\t\thouse->Give_Tiberium(removed, slot);\n\t\t\t\tif (bonus > 0) {\n\t\t\t\t\thouse->Give_Tiberium(bonus, slot);\n\t\t\t\t}\n",
+   "new": "\t\t\t\tif (ares::enabled) {\n\t\t\t\t\tares::deposit_tiberium(building, removed, bonus, slot);\n\t\t\t\t} else {\n\t\t\t\thouse->Give_Tiberium(removed, slot);\n\t\t\t\tif (bonus > 0) {\n\t\t\t\t\thouse->Give_Tiberium(bonus, slot);\n\t\t\t\t}\n\t\t\t\t}\n",
+   "why": "Ares Tiberium storage and spills (ares/src/ares_storage.cpp): Antares InfantryClass_Slave_UnloadAt_Storage (0x522D75): a slave's load as a harvester's (Refinery.UseStorage=)."
+  },
+  {
+   "file": "src/building.cpp",
+   "old": "\twhile (Storage.Get_Total_Amount() >= 1.0f) {\n\t\tint slot = Storage.First_Used_Slot();\n\t\tStorage.Decrease_Amount(1.0f, slot);\n",
+   "new": "\tif (ares::enabled) ares::refinery_destroyed(this);\n\twhile (Storage.Get_Total_Amount() >= 1.0f) {\n\t\tint slot = Storage.First_Used_Slot();\n\t\tStorage.Decrease_Amount(1.0f, slot);\n",
+   "why": "Ares Tiberium storage and spills (ares/src/ares_storage.cpp): Antares BuildingClass_Destroy_Refinery (0x441B30): a destroyed building's stored ore leaves the account at once and is spilled only with TiberiumSpill= (the loop after finds nothing left)."
+  },
+  {
+   "file": "src/building.cpp",
+   "old": "\t\t\tif (Class->IsWeeder) {\n\t\t\t\treturn(int(Class->Max_Pips() * House->Weed_Fraction()));\n\t\t\t}\n\t\t\treturn(0);\n",
+   "new": "\t\t\tif (Class->IsWeeder) {\n\t\t\t\treturn(int(Class->Max_Pips() * House->Weed_Fraction()));\n\t\t\t}\n\t\t\tif (ares::enabled) return(ares::storage_pips(this));\n\t\t\treturn(0);\n",
+   "why": "Ares Tiberium storage and spills (ares/src/ares_storage.cpp): Antares BuildingClass_GetPipFillLevel_Tiberium (0x44D755): the tiberium pips show the building's storage, else its house's."
+  },
+  {
+   "file": "src/techno.cpp",
+   "old": "\tif (building && Techno_Type_Class()->PipScale == PIPSCALE_TIBERIUM) return;\n",
+   "new": "\tif (building && Techno_Type_Class()->PipScale == PIPSCALE_TIBERIUM && (!ares::enabled || !ares::storage_show_pips(Techno_Type_Class()))) return;\n",
+   "why": "Ares Tiberium storage and spills (ares/src/ares_storage.cpp): Antares TechnoClass_DrawPipscale_SkipSkipTiberium (0x709B4E): buildings show their tiberium pips, except a refinery's whose storage is not used."
+  },
+  {
+   "file": "src/techno.cpp",
+   "old": "\t\t\tif (AttachedBomb != NULL) {\n\t\t\t\tAttachedBomb->Detonate();\n\t\t\t}\n\t\t\tbreak;\n",
+   "new": "\t\t\tif (ares::enabled) ares::techno_spill_tiberium(this);\n\t\t\tif (AttachedBomb != NULL) {\n\t\t\t\tAttachedBomb->Detonate();\n\t\t\t}\n\t\t\tbreak;\n",
+   "why": "Ares Tiberium storage and spills (ares/src/ares_storage.cpp): Antares TechnoClass_ReceiveDamage_SpillTiberium (0x702200): a destroyed unit with TiberiumSpill= spills the ore it carried."
+  },
+  {
+   "file": "src/super.cpp",
+   "old": "bool SuperClass::SetOnHold(bool on)\n{\n",
+   "new": "bool SuperClass::SetOnHold(bool on)\n{\n\tif (ares::enabled) return(ares::super_set_on_hold(*this, on));\n",
+   "why": "Ares superweapon AI targeting and shared SW keys (ares/src/ares_swai.cpp): Antares SuperClass_SetOnHold (0x6CB4D0): a charge-drain superweapon put on hold while draining is switched off, its drain turned back into charge time; back on it charges anew (SW.InitialReady=)."
+  },
+  {
+   "file": "src/init.cpp",
+   "old": "\tconst CommandClass * delcmd = new DeleteCommandClass;\n\tAllCommands.Add(delcmd);\n",
+   "new": "\tconst CommandClass * delcmd = new DeleteCommandClass;\n\tAllCommands.Add(delcmd);\n\tif (ares::enabled) ares::togglepower_register_commands();\n",
+   "why": "Ares power toggling (ares/src/ares_togglepower.cpp): Antares CommandClassCallback_Register (0x533058): the TogglePower command (the development commands are not ported)."
+  },
+  {
+   "file": "src/house.cpp",
+   "old": "void HouseClass::AI()\n{\n",
+   "new": "void HouseClass::AI()\n{\n\tif (ares::enabled) ares::togglepower_update(this);\n",
+   "why": "Ares power toggling (ares/src/ares_togglepower.cpp): Antares HouseClass_Update_TogglePower (0x4F8440): a computer house turns buildings off on low power and back on (TogglePowerAllowed=, [IQ] TogglePower=)."
   }
  ]
 }

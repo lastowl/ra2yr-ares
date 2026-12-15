@@ -24,7 +24,7 @@
 //     EVA_UnitLost; none: silent) (0x44D760).
 //   An assaulter that clears a garrison kills the occupants (they no longer "kill" the assaulter, which gave
 //     them the experience) (0x4586D6). Occupiers may enter a damaged (red) building unless it is TechLevel=-1
-//     (0x457D58; CanBeOccupiedBy= and Bunker.Raidable= are not ported: Mental Omega sets neither).
+//     (0x457D58; CanBeOccupiedBy= and Bunker.Raidable= are ares_urban.cpp's).
 //   Small fixes: a hospital or armory empties on Unload (0x44D8A1); an armory's trainee that is gone is not
 //     promoted (0x44BB1B); infantry leaving an armory go to guard-area as from a hospital (0x444D26); a
 //     missile building whose weapon has no Report= plays none (0x44D4CA); BSTATE_FULL's animation and the
@@ -296,8 +296,9 @@ bool bldfix_can_be_occupied(BuildingClass const *building, InfantryClass *infant
     bool ineligible = (building->Is_Red_HP() && building->Class->Level == -1) || infantry->IsMindControlled();
     bool neutral = building->House->Class->IsMultiplayPassive;
     bool same = building->House == infantry->House;
-    if (full || ineligible) return false;
-    bool ok = same || neutral;
+    if (full || ineligible || !urban_occupier_allowed(building, infantry)) return false;
+    // Bunker.Raidable=: an empty one may be entered by anybody (ares_urban.cpp)
+    bool ok = same || neutral || urban_raidable(building);
     static int told = 0;
     if (ok && building->Is_Red_HP()) say(told, 10, "%s may enter the damaged %s", infantry->Class->Name(), building->Class->Name());
     return ok;

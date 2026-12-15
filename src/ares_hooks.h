@@ -78,6 +78,7 @@ class ParticleTypeClass;
 class TiberiumClass;
 class RGBClass;
 class FileClass;
+class BuildingLightClass;
 class AudioIDXData;
 class TerrainClass;
 class CampaignClass;
@@ -208,6 +209,9 @@ void load_state(IStorage *storage);
 Surface *techno_cameo_pcx(TechnoTypeClass const *type);
 Surface *super_cameo_pcx(SuperWeaponTypeClass const *type);
 void cameo_removed(AbstractTypeClass const *type);
+ConvertClass *techno_cameo_palette(TechnoTypeClass const *type);   // CameoPalette=
+ConvertClass *super_cameo_palette(SuperWeaponTypeClass const *type); // SidebarPalette=
+void cameo_read_super(SuperWeaponTypeClass const &type, CCINIClass &ini);
 void draw_cameo_pcx(Surface &to, Surface &from, int x, int y);
 // What the warhead does to the armour: Ares's Versus with Ares on, else the game's Verses.
 #define ARES_MODIFIER(warhead, armor) \
@@ -314,6 +318,7 @@ AnimTypeClass *aircraft_damage_smoke(AircraftClass const *aircraft);
 // ares_survivor.cpp: Survivor.Side<n>, Survivor.[Rookie|Veteran|Elite]PilotChance / PassengerChance.
 void survivor_read_type(TechnoTypeClass const &type, CCINIClass &ini);
 void survivor_type_removed(AbstractTypeClass const *type);
+int survivor_crew_count(TechnoClass const *techno);   // TechnoClass::How_Many_Survivors: Survivor.Pilots
 InfantryTypeClass const *survivor_pilot(TechnoClass const *techno, InfantryTypeClass const *fallback);
 void unit_survivors(UnitClass *unit, TechnoClass *killer, bool select, bool ignore_defenses);
 // ---- PART 1: add with the other forward declarations at the top of ares_hooks.h (OUTSIDE namespace ares).
@@ -350,6 +355,11 @@ bool buildings_negative_met(HouseClass const *house, TechnoTypeClass const *type
 // ares_rulesmisc.cpp
 void rulesmisc_read_rules(CCINIClass &ini);
 bool debug_keys_enabled();
+// ares_togglepower.cpp: [General] TogglePowerAllowed=/TogglePowerDelay=, [IQ] TogglePower=, the TogglePower command.
+void togglepower_read_rules(CCINIClass &ini);
+bool togglepower_allowed();
+void togglepower_register_commands();
+void togglepower_update(HouseClass *house);
 bool auto_repel(TechnoClass const *techno, TechnoClass const *target);
 // ares_swai.cpp: EVA.SelectTarget, SW.AlwaysGranted, SW.AnimationVisibility, Money.Drain*.
 void super_select_target_eva(SuperClass *super);
@@ -414,6 +424,7 @@ bool super_special_place(HouseClass *house, int index);
 bool super_show_cameo(SuperWeaponTypeClass const *type);
 double super_charge_to_drain(SuperWeaponTypeClass const *type);
 void super_granted(SuperClass &super);
+bool super_set_on_hold(SuperClass &super, bool on);
 void super_count_shot(SuperClass const &super);
 bool super_can_shoot(HouseClass const *house, SuperWeaponTypeClass const *type);
 bool super_name_readiness(SuperClass const &super, wchar_t const *&text);
@@ -432,6 +443,7 @@ void super_delivered(SuperWeaponTypeClass const *type, HouseClass const *firer, 
 // class SuperWeaponTypeClass; class TechnoTypeClass; class AbstractTypeClass; class AnimTypeClass;
 // class CCINIClass; class WarheadTypeClass;   (all already forward-declared in ares_hooks.h today)
 void swtypes_read_super(SuperWeaponTypeClass &type, CCINIClass &ini);
+bool swtypes_mutate(SuperClass *super, Cell const &cell, Coord const &coord);   // SuperClass::Place: the genetic mutator
 void swtypes_super_removed(AbstractTypeClass const *type);
 void swtypes_read_techno(TechnoTypeClass const &type, CCINIClass &ini);
 void swtypes_techno_removed(AbstractTypeClass const *type);
@@ -484,8 +496,9 @@ bool weapon_apply_damage(WeaponTypeClass const *weapon);
 int weapon_projectile_range(WeaponTypeClass const *weapon);
 void bullet_ranged_move(BulletClass *bullet, Coord const &to, bool &forced);
 int berserk_rearm(int delay);
-void wave_created(WaveClass *wave, WeaponTypeClass const *weapon);
+void wave_created(WaveClass *wave, WeaponTypeClass const *weapon, TechnoClass const *firer = nullptr);
 void wave_removed(WaveClass const *wave);
+void wave_ambient_damage(WeaponTypeClass const *weapon);   // WaveClass::AI: logs AmbientDamage once
 // Update_Wave passes the wave's Target and Type (private to WaveClass).
 bool wave_reversed(WaveClass const *wave, TechnoClass const *target, int type);
 void wave_begin_draw(WaveClass const *wave);
@@ -602,6 +615,8 @@ bool mass_selectable(BuildingTypeClass const *type);
 bool engineer_repairable(BuildingTypeClass const *type);
 int slam_sound(TechnoClass const *building, int fallback);
 int gate_sound(BuildingClass const *building, bool up, int fallback);
+bool overlay_is_wall(int overlay);
+bool gate_on_wall(int overlay, int data, BuildingTypeClass const *what);
 bool ai_base_normal(BuildingClass const *building);
 bool ai_inner_base(BuildingTypeClass const *type);
 void ai_build_counts(HouseClass *house, DynamicVectorClass<BuildingTypeClass const *> &list);
@@ -692,6 +707,11 @@ void technoart_after_load();
 void theater_art_read(ObjectTypeClass const &type, CCINIClass &ini);
 bool theater_art_fetch(ObjectTypeClass &type);
 UnitTypeClass *water_image(UnitClass const *unit);
+bool technoart_operated(TechnoClass const *techno);       // ares_technoart.cpp: Operator= (#342)
+void spotlight_put(TechnoClass *techno);                  // ares_technoart.cpp: HasSpotlight on non-buildings
+void spotlight_gone(BuildingLightClass const *light);
+bool spotlight_follow(TechnoClass const *owner, Coord &at);
+unsigned spotlight_flags(TechnoClass const *owner);
 int spotlight_height(TechnoClass const *owner, int vanilla);
 void technoart_init(TechnoClass *techno);
 void technoart_update(TechnoClass *techno);
@@ -1017,6 +1037,28 @@ void bldfix_kick_out_hospital(BuildingClass *building);
 bool bldfix_can_be_occupied(BuildingClass const *building, InfantryClass *infantry);
 void bldfix_building_removed(TechnoClass const *techno);
 void bldfix_after_load();
+// ares_urban.cpp: CanBeOccupiedBy=, Bunker.Raidable=, Rubble.Destroyed/Intact.*, IsTrench= (read).
+void urban_read_type(TechnoTypeClass const &type, CCINIClass &ini);
+void urban_type_removed(AbstractTypeClass const *type);
+bool urban_occupier_allowed(BuildingClass const *building, InfantryClass const *infantry);
+bool urban_raidable(BuildingClass const *building);
+void urban_occupier_entered(InfantryClass *infantry, BuildingClass *building);
+void urban_eval_raid(BuildingClass *building);
+bool urban_raided(BuildingClass const *building);
+bool urban_destroyed(BuildingClass *building);
+bool urban_is_rubble(BuildingTypeClass const *type);
+bool urban_rebuild(BuildingClass *target, InfantryClass *engineer);
+void urban_building_removed(TechnoClass const *techno);
+void urban_after_load();
+// ares_storage.cpp: Refinery.UseStorage=, TiberiumSpill=, Tiberian Sun's silo storage.
+void storage_read_type(TechnoTypeClass const &type, CCINIClass &ini);
+void storage_type_removed(AbstractTypeClass const *type);
+float house_give_tiberium(HouseClass *house, float amount, int slot);
+void deposit_tiberium(TechnoClass *refinery, float amount, float bonus, int slot);
+void refinery_destroyed(BuildingClass *building);
+void techno_spill_tiberium(TechnoClass *techno);
+int storage_pips(BuildingClass const *building);
+bool storage_show_pips(TechnoTypeClass const *type);
 // ---- for ares/src/ares_save.h, inside namespace ares, with the other modules ----
 // int tunnel_save(SaveOut &out);
 // int tunnel_load(SaveIn &in);

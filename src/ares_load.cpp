@@ -75,7 +75,7 @@ void after_load()
     prism_clear();
     combat_after_load();
     house_after_load();
-    tunnel_clear(); bldfix_after_load();
+    tunnel_clear(); bldfix_after_load(); urban_after_load();
     fx_after_load();
     if (!RuleINI) return;
     CCINIClass &ini = *RuleINI;

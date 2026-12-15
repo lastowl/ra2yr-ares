@@ -66,14 +66,12 @@ Not ported yet:
 
 - unlimited sidebar cameos;
 - the four-picture campaign menu (the campaign list menu is ported);
-- Ares's extra hotkey commands (`[GlobalControls] DebugKeysEnabled=` is read for them), and
-  `Abductor.Temporal`;
-- `SW.VirtualCharge`, the charge-drain `SetOnHold` rewrite, and the per-type `AbortFire`.
-- urban combat (trenches, `CanBeOccupiedBy`, `UC.FatalRate`, `Bunker.Raidable`), `Rubble.*`, gates, spotlights
-  (`HasSpotlight`, `Spotlight.*`), `Operator`/`CanBeDriven`, Tiberium spills and `Refinery.UseStorage`,
-  `LightningRod`, `Survivor.Pilot*`/`Survivor.Side#`, the Mutate and Deliver.Buildups superweapon keys, custom
-  superweapon cursors (`Cursor.*`), `CameoPalette`/`SidebarPalette`, `AlphaImage`, `Wave.IsHouseColor`,
-  `AmbientDamage`, `Deployed.Damage`, `EngineerCaptureLevel` and `Secret.Required/ForbiddenHouses`.
+- Ares's development hotkey commands (AI control, map snapshot, type and memory dumps, AI base plan, FPS
+  counter; `[GlobalControls] DebugKeysEnabled=` is read for them). The TogglePower command is ported;
+- trench traversal (`IsTrench=` is read; moving a garrison between trench segments needs Ares's own network
+  event, which is not ported);
+- the Ares 0.x superweapon cursor keys (`Cursor.Frame` and the rest; Ares 3 reads `Cursor=` as a
+  `[MouseCursors]` name, which is ported).
   `tests/keymod/doc_status.csv` lists every documented key and whether the port reads it.
 
 The fixup rows are text edits to redalert2-modern's decompiled source. If that source changes, the

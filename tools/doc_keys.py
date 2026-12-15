@@ -4,9 +4,12 @@
 
     doc_keys.py list <Ares-docs checkout> [out.csv]     section,key,default,page (tests/keymod/doc_keys.csv)
     doc_keys.py status <doc_keys.csv> [src dir] [results.csv]
-                                                        adds read=yes|composed|no (the key as a literal in
-                                                        src/*.cpp, or its parts as literals) and test= the
-                                                        key test's case and result (tests/run_keymod.py)
+                                                        adds read=yes|composed|alias:<key>|vanilla|unread|no
+                                                        (the key as a literal in src/*.cpp, or its parts as
+                                                        literals; the name Antares reads instead; a key the
+                                                        game itself reads; one Antares never reads) and
+                                                        test= the key test's case and result
+                                                        (tests/run_keymod.py)
 
 The documentation is https://ares-developers.github.io/Ares-docs/ (Ares-Developers/Ares-docs). Only key
 names, defaults and page links are kept: read the page for what a key does.
@@ -61,6 +64,36 @@ def cmd_list(root, out):
         print('%d keys -> %s' % (len(rows), out))
 
 
+# Documented keys the literal search cannot see. alias: Antares reads the key under that name (the port reads
+# the same name); vanilla: the game itself reads it (the port's change is in fixups.json); unread: Antares
+# does not read it either; composed: built from parts the search does not find (a format string or a table).
+OTHER = {
+    'deployed.damage': 'alias:Damage.Deployed',
+    'secret.requiredhouses': 'alias:SecretLab.RequiredHouses',
+    'secret.forbiddenhouses': 'alias:SecretLab.ForbiddenHouses',
+    'survivor.pilotcount': 'alias:Survivor.Pilots',
+    'lightningrod': 'vanilla',            # LightningRod.Modifier is Ares's (ares_swtypes.cpp)
+    'engineercapturelevel': 'vanilla',    # ares_capture.cpp uses it
+    'medians': 'vanilla',                 # the MediansFix row
+    'secondaryfireflh': 'vanilla',
+    'overpowerable': 'vanilla',
+    'range': 'vanilla', 'minimumrange': 'vanilla', 'rof': 'vanilla', 'report': 'vanilla', 'islaser': 'vanilla',
+    'iselectricbolt': 'vanilla', 'isradbeam': 'vanilla', 'image': 'vanilla',
+    'prismforwarding.myheight': 'unread',
+    # Ares 0.x superweapon cursor keys: Ares 3 (Antares) reads Cursor= / NoCursor= as [MouseCursors] names
+    'cursor.frame': 'unread', 'cursor.interval': 'unread', 'cursor.miniframe': 'unread', 'cursor.minicount': 'unread',
+    'cursor.hotspot': 'unread', 'nocursor.frame': 'unread',
+    'deliver.buildups': 'yes',            # Antares never reads it; the port does (ares_super.cpp)
+    'survivor.side#': 'composed', 'prerequisite.list#': 'composed', 'alphaimage': 'vanilla',   # the moving lights are ares_htech.cpp's
+    'survivor.rookiepilotchance': 'composed', 'survivor.rookiepassengerchance': 'composed',
+    'campaignx': 'composed', 'campaignx.image': 'composed', 'campaignx.palette': 'composed',
+    'campaignx.subline': 'composed', 'campaignx.tooltip': 'composed',
+    'ambientdamage': 'vanilla',           # the wave's AmbientDamage is the game's own WeaponType key
+    'color.x.text': 'composed', 'color.x.selection': 'composed', 'color.x.disabled': 'composed',
+    'slotx.displaycolor': 'composed', 'slotx.colorscheme': 'composed', 'slotx.tooltip': 'composed',
+}
+
+
 def cmd_status(csvpath, src, results=None):
     text = ''
     for p in glob.glob(os.path.join(src, '*.cpp')) + glob.glob(os.path.join(src, '*.h')):
@@ -87,6 +120,14 @@ def cmd_status(csvpath, src, results=None):
                                                                       or ('%s' + suf).lower() in low):
                     state = 'composed'
                     break
+        other = OTHER.get(key.lower()) or ('composed' if key.lower().startswith('versus.') else None)
+        if state == 'no' and other:
+            if other.startswith('alias:'):
+                state = other if other[6:].lower() in low else 'no'
+            elif other == 'yes':
+                state = 'yes' if (key.lower() in text.lower()) else 'no'
+            else:
+                state = other
         w.writerow([r['section'], key, r['default'], r['page'], state, tested.get(key.lower(), '')])
 
 

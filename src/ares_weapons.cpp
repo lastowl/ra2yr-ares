@@ -13,7 +13,8 @@
 //   .Detachable/.CanDetonateTimeBomb/.CanDetonateDeathBomb/.DeathBomb/.DeathBombOnAllies/.DetonateOnSell:
 //   the bomb an IvanBomb warhead plants (any techno may plant one; with CellSpread >= 0.5 every techno
 //   in the spread gets one). Wave.Color=, Wave.Intensity=, Wave.ReverseAgainstVehicles/Aircraft/
-//   Buildings/Infantry/Others=: the tint and direction of an IsMagBeam / IsSonic wave.
+//   Buildings/Infantry/Others=: the tint and direction of an IsMagBeam / IsSonic wave; Wave.IsHouseColor=yes:
+//   the firer's house colour as the tint.
 //   [Warhead] Malicious=no: no "under attack" announcement for buildings and ore miners.
 //   DamageAirThreshold=: aircraft are hit when the blast is higher above the ground than this (0).
 //   EffectsRequireDamage= (no) / EffectsRequireVerses= (yes): KillDriver only when damage landed / the
@@ -93,6 +94,8 @@ struct WeaponExt {
     int ivan_can_time = -1, ivan_can_death = -1;
     // waves
     bool wave_intensity_set = false, wave_color_set = false;
+    bool wave_house_color = false;   // Wave.IsHouseColor
+    bool ambient_logged = false;
     int wave_intensity[3] = {0, 0, 0};
     int wave_color[3] = {0, 0, 0};
     bool wave_reverse[5] = {false, false, false, false, false};
@@ -118,7 +121,7 @@ struct WarheadExt {
 
 struct AnimExt { int owner = 1; };  // OwnerHouseKind: 0 default, 1 invoker, 2 killer, 3 victim, 4 civilian, 5 special, 6 neutral, 7 random
 struct BombLink { WeaponExt const *weapon = nullptr; };
-struct WaveLink { WeaponExt const *weapon = nullptr; };
+struct WaveLink { WeaponExt const *weapon = nullptr; bool has_house = false; int house_color[3] = {0, 0, 0}; };
 
 ExtMap<WeaponTypeClass, WeaponExt> weapons;
 ExtMap<WarheadTypeClass, WarheadExt> warheads;
@@ -261,6 +264,7 @@ void weapons_read_weapon(WeaponTypeClass &weapon, CCINIClass &ini)
     e.ivan_can_death = read_tristate(ini, s, "IvanBomb.CanDetonateDeathBomb", e.ivan_can_death);
     if (read_vector(ini, s, "Wave.Intensity", e.wave_intensity)) e.wave_intensity_set = true;
     if (read_vector(ini, s, "Wave.Color", e.wave_color)) e.wave_color_set = true;
+    read_bool(ini, s, "Wave.IsHouseColor", e.wave_house_color);
     read_bool(ini, s, "Wave.ReverseAgainstVehicles", e.wave_reverse[REV_VEHICLE]);
     read_bool(ini, s, "Wave.ReverseAgainstAircraft", e.wave_reverse[REV_AIRCRAFT]);
     read_bool(ini, s, "Wave.ReverseAgainstBuildings", e.wave_reverse[REV_BUILDING]);
@@ -399,16 +403,36 @@ int berserk_rearm(int delay) { return (int)(delay * berserk_rof_rule); }
 
 // ---- waves ---------------------------------------------------------------------------------------
 
-void wave_created(WaveClass *wave, WeaponTypeClass const *weapon)
+void wave_created(WaveClass *wave, WeaponTypeClass const *weapon, TechnoClass const *firer)
 {
     fx_wave_created(wave, weapon);
     WeaponExt const *e = weapon ? weapons.find(weapon) : nullptr;
     if (!wave) return;
     if (!e) { waves.remove(wave); return; }
-    waves.find_or_make(wave)->weapon = e;
+    WaveLink &link = *waves.find_or_make(wave);
+    link.weapon = e;
+    // Wave.IsHouseColor: the firer's house colour (Antares reads pWave->Owner->Owner->Color as it draws;
+    // the firer's house is taken here, as the wave is made).
+    link.has_house = firer && firer->House;
+    if (link.has_house) {
+        RGBClass const &c = firer->House->RemapColorRGB;
+        link.house_color[0] = c.Get_Red();
+        link.house_color[1] = c.Get_Green();
+        link.house_color[2] = c.Get_Blue();
+    }
 }
 
 void wave_removed(WaveClass const *wave) { waves.remove(wave); fx_wave_removed(wave); }
+
+// WaveClass::AI (Antares WaveClass_Update 0x760F50): the wave's weapon has AmbientDamage, so the cells it
+// covers are hurt this frame (logged once per weapon).
+void wave_ambient_damage(WeaponTypeClass const *weapon)
+{
+    WeaponExt *e = weapons.find(weapon);
+    if (!e || e->ambient_logged || !log_on()) return;
+    e->ambient_logged = true;
+    fprintf(stderr, "ares: %s wave AmbientDamage %d\n", weapon->Name(), weapon->AmbientDamage);
+}
 
 // WaveClass::Update_Wave (Antares WaveClass_Update_Beam 0x762B62 IsWaveReversedAgainst).
 bool wave_reversed(WaveClass const *wave, TechnoClass const *target, int type)
@@ -434,7 +458,8 @@ void wave_begin_draw(WaveClass const *wave)
     WaveLink const *link = waves.find(wave);
     if (!link || !link->weapon) return;
     WeaponExt const &e = *link->weapon;
-    if (!e.wave_intensity_set && !e.wave_color_set) return;
+    bool house = e.wave_house_color && link->has_house;
+    if (!e.wave_intensity_set && !e.wave_color_set && !house) return;
     WeaponTypeClass const *w = e.weapon;
     static int const laser[2][3] = {{0, 0, 0}, {0x40, 0x00, 0x60}};
     static int const sonic[2][3] = {{0, 0x100, 0x100}, {0, 0, 0}};
@@ -442,7 +467,7 @@ void wave_begin_draw(WaveClass const *wave)
     int const (*d)[3] = w->IsMagBeam ? mag : (w->IsSonic ? sonic : laser);
     for (int i = 0; i < 3; ++i) {
         wave_tint_intensity[i] = e.wave_intensity_set ? e.wave_intensity[i] : d[0][i];
-        wave_tint_color[i] = e.wave_color_set ? e.wave_color[i] : d[1][i];
+        wave_tint_color[i] = house ? link->house_color[i] : (e.wave_color_set ? e.wave_color[i] : d[1][i]);
     }
     for (int i = 0; i < 3; ++i)
         if (wave_tint_intensity[i] || wave_tint_color[i]) wave_tinted = true;

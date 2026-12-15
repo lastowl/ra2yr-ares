@@ -258,8 +258,7 @@ int htmiscb_airstrike_abort_sound(AirstrikeClass const *strike)
 
 // ---- TechnoClass_DrawExtras_PowerOff (0x6F526C), the repair wrench: allies and observers see it; enemies
 // only on an uncloaked building and with [General] EnemyWrench=yes; never while it is chronoshifted away.
-// (The power-off marker of that hook needs Ares's TogglePower, which this port does not have; Mental
-// Omega sets TogglePowerAllowed=no.)
+// (The power-off marker of that hook is not ported: the game's own marker is drawn.)
 bool htmiscb_show_wrench(TechnoClass const *building)
 {
     if (building->IsBeingWarpedOut() || building->WarpingOut) return false;

@@ -34,6 +34,7 @@
 #include "foot.h"
 #include "building.h"
 #include "builtype.h"
+#include "overtype.h"
 #include "house.h"
 #include "houstype.h"
 #include "team.h"
@@ -213,6 +214,23 @@ int gate_sound(BuildingClass const *building, bool up, int fallback)
     int sound = fallback;
     if (e) sound_index(up ? e->gate_up : e->gate_down, sound);
     return sound;
+}
+
+// ---- walls and gates without the hardcoded overlays (Antares Hooks.Gates.cpp, #709) ----------------------
+// Any overlay type with Wall=yes is a wall: a wall tower or gate placed on the owner's wall sells it
+// (0x440709), the wall connects to it (0x480534).
+bool overlay_is_wall(int overlay)
+{
+    return overlay >= 0 && overlay < OverlayTypes.Count() && OverlayTypes[overlay] && OverlayTypes[overlay]->IsWall;
+}
+
+// 0x47C8AB: a Gate=yes building may be placed on any wall, a wall type's building on its fully built wall (the
+// owner's, checked by the caller); the hardcoded wall towers and gates stay as the game has them.
+bool gate_on_wall(int overlay, int data, BuildingTypeClass const *what)
+{
+    if (!what) return false;
+    if (overlay_is_wall(overlay) && what->IsGate) return true;
+    return what->ToOverlay && what->ToOverlay->HeapID == overlay && data >= 0x10;
 }
 
 // ---- AIBaseNormal (Antares BuildingExt::ExtData::IsBaseNormal; 0x440C08, 0x445A72, 0x456370).

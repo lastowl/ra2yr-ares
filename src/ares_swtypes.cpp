@@ -20,6 +20,8 @@
 //     DropPodTrailer.
 //   Type=Battery: Battery.Overpower (the listed buildings are overpowered while the battery drains).
 //   Type=UnitDelivery: Deliver.Owner.
+//   Type=GeneticMutator: Mutate.Explosion, Mutate.IgnoreCyborg, Mutate.IgnoreNotHuman, Mutate.KillNatural (with
+//     SW.Damage, SW.Warhead, SW.Range, SW.AffectsHouse/Target).
 //   Light.Enabled/Ambient/Red/Green/Blue: the screen tint of the nuke flash, lightning storm and dominator.
 #include "always.h"
 #include "ccini.h"
@@ -41,6 +43,7 @@
 #include "foot.h"
 #include "house.h"
 #include "houstype.h"
+#include "infantry.h"
 #include "infatype.h"
 #include "ion.h"
 #include "ionblast.h"
@@ -89,7 +92,7 @@ void super_activated_eva(SuperWeaponTypeClass const *type, char const *line);
 
 namespace {
 enum Kind { K_NONE, K_PARADROP, K_SPYPLANE, K_NUKE, K_STORM, K_DOMINATOR, K_PROTECT, K_DROPPOD, K_BATTERY,
-    K_DELIVERY };
+    K_DELIVERY, K_GENETIC };
 enum { LIST_MAX = 16, PLANES_MAX = 4, PLANE_TYPES = 8, SIDES_MAX = 16, COUNTRIES_MAX = 64 };
 enum Affects { AFFECT_NONE = 0, AFFECT_OWNER = 1, AFFECT_ALLIES = 2, AFFECT_ENEMIES = 4 };
 enum Owner { OWN_DEFAULT, OWN_CIVILIAN, OWN_SPECIAL, OWN_NEUTRAL, OWN_RANDOM };
@@ -156,6 +159,9 @@ struct SwExt {
     BuildingTypeClass const *overpower[LIST_MAX]; int overpower_count = 0;
     // UnitDelivery
     Owner deliver_owner = OWN_DEFAULT;
+    // GeneticMutator
+    bool mutate_explosion_set = false, mutate_explosion = false;
+    bool mutate_ignore_cyborg = false, mutate_ignore_not_human = false, mutate_kill_natural = true;
     // Light
     bool light = true; int ambient = -1, red = -1, green = -1, blue = -1;
 
@@ -598,6 +604,7 @@ void swtypes_read_super(SuperWeaponTypeClass &type, CCINIClass &ini)
     case SUPER_LIGHTNING_STORM: kind = K_STORM; break;
     case SUPER_PSYCHIC_DOMINATOR: kind = K_DOMINATOR; break;
     case SUPER_FORCE_SHIELD: kind = K_PROTECT; break;
+    case SUPER_GENETIC_CONVERTER: kind = K_GENETIC; break;
     default:
         if (ini.Get_String(section, "Type", "", text, sizeof text) && text[0]) {
             if (!strcasecmp(text, "DropPod")) kind = K_DROPPOD;
@@ -722,6 +729,15 @@ void swtypes_read_super(SuperWeaponTypeClass &type, CCINIClass &ini)
             }
         }
         break;
+    case K_GENETIC:
+        if (ini.Get_String(section, "Mutate.Explosion", "", text, sizeof text) && text[0]) {
+            ext.mutate_explosion_set = true;
+            ext.mutate_explosion = ini.Get_Bool(section, "Mutate.Explosion", false);
+        }
+        ext.mutate_ignore_cyborg = ini.Get_Bool(section, "Mutate.IgnoreCyborg", ext.mutate_ignore_cyborg);
+        ext.mutate_ignore_not_human = ini.Get_Bool(section, "Mutate.IgnoreNotHuman", ext.mutate_ignore_not_human);
+        ext.mutate_kill_natural = ini.Get_Bool(section, "Mutate.KillNatural", ext.mutate_kill_natural);
+        break;
     case K_DELIVERY:
         if (ini.Get_String(section, "Deliver.Owner", "", text, sizeof text) && text[0]) {
             if (!strcasecmp(text, "civilian")) ext.deliver_owner = OWN_CIVILIAN;
@@ -734,6 +750,75 @@ void swtypes_read_super(SuperWeaponTypeClass &type, CCINIClass &ini)
     default:
         break;
     }
+}
+
+// SuperClass::Place, the genetic mutator's damage (Antares SW_GeneticMutator::Activate): Mutate.Explosion
+// (default [General] MutateExplosion) hits the target with SW.Warhead (else MutateExplosionWarhead) for
+// SW.Damage (10000); otherwise each infantry in SW.Range (default the 3x3 cells around the target) that
+// SW.AffectsHouse/SW.AffectsTarget take, and that Mutate.IgnoreCyborg / Mutate.IgnoreNotHuman do not skip,
+// takes its full strength in SW.Warhead (else MutateWarhead) damage, or C4Warhead when Natural=yes and
+// Mutate.KillNatural=yes (dies, no mutant). false: not handled (the game's own code runs).
+bool swtypes_mutate(SuperClass *super, Cell const &cell, Coord const &coord)
+{
+    SuperWeaponTypeClass const *type = super ? super->Class : nullptr;
+    SwExt const *ext = type ? exts.find(type) : nullptr;
+    if (!ext || ext->kind != K_GENETIC) return false;
+    HouseClass *house = super->House;
+    bool explosion = ext->mutate_explosion_set ? ext->mutate_explosion : Rule->MutateExplosion;
+    WarheadTypeClass const *warhead = (ext->warhead_set && ext->warhead) ? ext->warhead
+        : (explosion ? Rule->MutateExplosionWarhead : Rule->MutateWarhead);
+    int damage = ext->damage_set ? ext->damage : 10000;
+    if (explosion) {
+        SWLOG("ares: [%s] mutate explosion %d %s at %d,%d\n", type->Name(), damage, warhead ? warhead->Name() : "-", cell.X, cell.Y);
+        Explosion_Damage(coord, damage, NULL, warhead, false, house);
+        return true;
+    }
+    float width = 3.0f;
+    int height = 3;
+    if (!super_range(type, width, height)) { width = 3.0f; height = 3; }
+    enum { MOST = 512 };
+    InfantryClass *items[MOST];
+    int count = 0;
+    // for_each_in_rect_or_range: a width x height rectangle centred on the target, or (height <= 0) the cells
+    // within `width` cells of it
+    int const range = (int)width;
+    int const w = height > 0 ? (int)width : 2 * range + 1, h = height > 0 ? height : 2 * range + 1;
+    Cell const topleft(cell.X - w / 2, cell.Y - h / 2);
+    for (int y = 0; y < h; ++y) {
+        for (int x = 0; x < w; ++x) {
+            Cell const at(topleft.X + x, topleft.Y + y);
+            if (!Map.In_Radar(at)) continue;
+            if (height <= 0) {
+                int dx = at.X - cell.X, dy = at.Y - cell.Y;
+                if ((double)(dx * dx + dy * dy) > (double)width * width) continue;
+            }
+            CellClass &c = Map[at];
+            for (int pass = 0; pass < 2; ++pass) {
+                for (ObjectClass *o = pass ? c.BridgeOccupierPtr : c.OccupierPtr; o; o = o->Next) {
+                    if (o->Fetch_RTTI() != RTTI_INFANTRY || count >= MOST) continue;
+                    bool seen = false;
+                    for (int i = 0; i < count; ++i) if (items[i] == o) seen = true;
+                    if (!seen) items[count++] = (InfantryClass *)o;
+                }
+            }
+        }
+    }
+    int hit = 0;
+    for (int i = 0; i < count; ++i) {
+        InfantryClass *inf = items[i];
+        if (!inf->IsActive || inf->IsInLimbo || inf->Strength <= 0) continue;
+        if (!super_techno_affected(type, house, inf)) continue;
+        InfantryTypeClass const *itype = inf->Class;
+        if (itype->IsCyborg && ext->mutate_ignore_cyborg) continue;
+        if (itype->NotHuman && ext->mutate_ignore_not_human) continue;
+        bool kill = itype->Natural && ext->mutate_kill_natural;
+        int strength = itype->MaxStrength;
+        inf->Take_Damage(strength, 0, kill ? Rule->C4Warhead : warhead, NULL, true, false, house);
+        ++hit;
+        SWLOG("ares: [%s] mutates %s%s\n", type->Name(), itype->Name(), kill ? " (killed: Natural)" : "");
+    }
+    SWLOG("ares: [%s] mutator hit %d of %d infantry\n", type->Name(), hit, count);
+    return true;
 }
 
 void swtypes_super_removed(AbstractTypeClass const *type)

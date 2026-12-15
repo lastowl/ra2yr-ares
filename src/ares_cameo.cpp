@@ -5,6 +5,8 @@
 //   [<image> in art] CameoPCX=, AltCameoPCX=: a 60x48 PCX for the sidebar in place of the SHP cameo
 //   (the alternative one when the player's units of the type start veteran);
 //   [<superweapon> in rules] SidebarPCX=: likewise for a superweapon.
+//   [<image> in art] CameoPalette=, [<superweapon> in rules] SidebarPalette=: the palette the SHP cameo is drawn
+//   with (default the game's cameo palette; ~~~ takes the theater's suffix).
 // The PCX goes through the game's surface cache (SurfaceCache); magenta is
 // see-through (PCX::DefaultTransparentColor).
 #include "always.h"
@@ -20,6 +22,15 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "convert.h"
+#include "filesystem.h"
+#include "palette.h"
+#include "scenario.h"
+#include "rgb.h"
+#include "_palette.h"
+#include "_surface.h"
+#include "_theater.h"
+#include <strings.h>
 #include "ext_map.h"
 #include "ares_hooks.h"
 
@@ -47,10 +58,49 @@ struct PcxFile {
         return exists ? SurfaceCache.GetSurface(name) : nullptr;
     }
 };
+// A CameoPalette= / SidebarPalette= file, loaded once (Antares CustomPalette, PaletteMode::Default: the
+// palette against itself on the alternate surface). Each name is loaded once and kept for the session.
+struct CameoPal { char name[0x20]; ConvertClass *convert; };
+CameoPal pals[64];
+int pal_count = 0;
+
+ConvertClass *cameo_palette_named(char const *file)
+{
+    if (!file || !file[0]) return nullptr;
+    for (int i = 0; i < pal_count; ++i)
+        if (!strcasecmp(pals[i].name, file)) return pals[i].convert;
+    Surface *surface = AlternateSurface ? AlternateSurface : VisibleSurface;
+    if (pal_count >= (int)(sizeof pals / sizeof *pals) || !surface) return nullptr;
+    ConvertClass *convert = nullptr;
+    if (void const *data = FileSystem::LoadFile(file, false)) {
+        PaletteClass pal;
+        memmove(&pal[0], data, sizeof(pal));
+        for (int index = 0; index < 256; index++)
+            pal[index] = RGBClass((unsigned char)(pal[index].Get_Red() << 2), (unsigned char)(pal[index].Get_Green() << 2),
+                (unsigned char)(pal[index].Get_Blue() << 2));
+        convert = new ConvertClass(pal, pal, *surface, 1, false);
+        if (getenv("RA2_NATIVE_ARES_LOG")) fprintf(stderr, "ares: cameo palette %s loaded\n", file);
+    } else if (getenv("RA2_NATIVE_ARES_LOG")) {
+        fprintf(stderr, "ares: cameo palette %s not found\n", file);
+    }
+    snprintf(pals[pal_count].name, sizeof pals[0].name, "%s", file);
+    pals[pal_count++].convert = convert;   // a missing file is remembered too
+    return convert;
+}
+
 struct CameoExt {
     bool read = false;
     PcxFile normal, alt;
+    char palette[0x20] = {0};   // CameoPalette= (art) / SidebarPalette= (rules)
 };
+
+void theater_name(char *file)
+{
+    if (char *suffix = strstr(file, "~~~")) {
+        TheaterType theater = Scen ? Scen->Theater : THEATER_TEMPERATE;
+        if (theater >= 0 && theater < THEATER_COUNT) memcpy(suffix, Theaters[theater].Suffix, 3);
+    }
+}
 ExtMap<AbstractTypeClass, CameoExt> exts;
 
 CameoExt &techno_ext(TechnoTypeClass const *type)
@@ -62,6 +112,8 @@ CameoExt &techno_ext(TechnoTypeClass const *type)
         char const *image = type->Graphic_Name();
         if (ArtINI.Get_String(image, "CameoPCX", "", text, sizeof text)) ext.normal.set(text);
         if (ArtINI.Get_String(image, "AltCameoPCX", "", text, sizeof text)) ext.alt.set(text);
+        ArtINI.Get_String(image, "CameoPalette", "", ext.palette, sizeof ext.palette);
+        theater_name(ext.palette);
     }
     return ext;
 }
@@ -100,8 +152,47 @@ Surface *super_cameo_pcx(SuperWeaponTypeClass const *type)
         ext.read = true;
         char text[0x20];
         if (RuleINI->Get_String(type->Name(), "SidebarPCX", "", text, sizeof text)) ext.normal.set(text);
+        RuleINI->Get_String(type->Name(), "SidebarPalette", "", ext.palette, sizeof ext.palette);
+        theater_name(ext.palette);
     }
     return ext.normal.surface();
+}
+
+// SuperWeaponTypeClass::Read_INI: SidebarPCX= and SidebarPalette= from each rules file read (a game mode's
+// included), not only RULESMD.INI.
+void cameo_read_super(SuperWeaponTypeClass const &type, CCINIClass &ini)
+{
+    CameoExt &ext = *exts.find_or_make(&type);
+    ext.read = true;
+    char text[0x20];
+    if (ini.Get_String(type.Name(), "SidebarPCX", "", text, sizeof text) && text[0]) ext.normal.set(text);
+    if (ini.Get_String(type.Name(), "SidebarPalette", "", text, sizeof text) && text[0]) {
+        snprintf(ext.palette, sizeof ext.palette, "%s", text);
+        theater_name(ext.palette);
+    }
+}
+
+// StripClass::Draw_It (Antares StripClass_Draw_Main 0x6A9A2A): the cameo's CameoPalette= (art, techno types)
+// or SidebarPalette= (rules, superweapons); null: the game's cameo palette.
+ConvertClass *techno_cameo_palette(TechnoTypeClass const *type)
+{
+    if (!type) return nullptr;
+    CameoExt &ext = techno_ext(type);
+    ConvertClass *convert = cameo_palette_named(ext.palette);
+    static int told = 0;
+    if (convert && told < 3 && getenv("RA2_NATIVE_ARES_LOG")) { ++told; fprintf(stderr, "ares: [%s] cameo drawn with %s\n", type->Name(), ext.palette); }
+    return convert;
+}
+
+ConvertClass *super_cameo_palette(SuperWeaponTypeClass const *type)
+{
+    if (!type) return nullptr;
+    super_cameo_pcx(type);   // reads the keys
+    CameoExt const *ext = exts.find(type);
+    ConvertClass *convert = ext ? cameo_palette_named(ext->palette) : nullptr;
+    static int told = 0;
+    if (convert && told < 3 && getenv("RA2_NATIVE_ARES_LOG")) { ++told; fprintf(stderr, "ares: [%s] cameo drawn with %s\n", type->Name(), ext->palette); }
+    return convert;
 }
 
 void cameo_removed(AbstractTypeClass const *type) { exts.remove(type); }
