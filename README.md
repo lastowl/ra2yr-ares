@@ -27,7 +27,7 @@ Clone this repository next to redalert2-modern and build the game with Ares:
 
 ```sh
 git clone https://github.com/meastes/redalert2-modern
-git clone <this repository> ra2yr-ares
+git clone https://github.com/lastowl/ra2yr-ares
 cd redalert2-modern
 ./build.sh mac-one -DRA2_WITH_ARES=ON            # macOS
 RA2_IOS_TEAM=<team id> ./build.sh ios device -DRA2_WITH_ARES=ON   # iOS
