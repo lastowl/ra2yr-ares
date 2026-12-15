@@ -5061,7 +5061,7 @@
   {
    "file": "src/techno.cpp",
    "old": "\tares::trigger_techno_removed(this);\n",
-   "new": "\tares::trigger_techno_removed(this);\n\tares::tunnel_techno_removed(this);\n\tares::bldfix_building_removed(this);\n\tares::urban_building_removed(this);\n",
+   "new": "\tares::trigger_techno_removed(this);\n\tares::tunnel_techno_removed(this);\n\tares::bldfix_building_removed(this);\n\tares::urban_building_removed(this);\n\tares::gunner_techno_removed(this);\n",
    "why": "Antares HouseExt InvalidatePointer (a passenger gone leaves its tunnel hold, ares_tunnel.cpp) and BuildingExt's per-building data dropped (ares_bldfix.cpp)."
   },
   {
@@ -7524,6 +7524,216 @@
    "old": "void HouseClass::AI()\n{\n",
    "new": "void HouseClass::AI()\n{\n\tif (ares::enabled) ares::togglepower_update(this);\n",
    "why": "Ares power toggling (ares/src/ares_togglepower.cpp): Antares HouseClass_Update_TogglePower (0x4F8440): a computer house turns buildings off on low power and back on (TogglePowerAllowed=, [IQ] TogglePower=)."
+  },
+  {
+   "file": "src/slavemanager.cpp",
+   "old": "#include \"cast.h\"\n",
+   "new": "#include \"cast.h\"\n#include \"ares_hooks.h\"\n",
+   "why": "The Ares calls (ares/src/ares_hooks.h) declared for this unit (ares_harvester.cpp)."
+  },
+  {
+   "file": "src/slavemanager.cpp",
+   "old": "slave->ScanForTiberium(Rule->SlaveMinerSlaveScan / CELL_LEPTON_W, false)",
+   "new": "slave->ScanForTiberium(ares::harvester_short_scan(slave->Techno_Type_Class(), Rule->SlaveMinerSlaveScan) / CELL_LEPTON_W, false)",
+   "why": "Antares SlaveManagerClass_UpdateSlaves_SlaveScan (0x6AF748, Ext/TechnoType/Hooks.Harvester.cpp): the slave's Harvester.ShortScan= (ares_harvester.cpp)."
+  },
+  {
+   "file": "src/slavemanager.cpp",
+   "old": "nearer + Rule->SlaveMinerScanCorrection / 256 < farther",
+   "new": "nearer + ares::harvester_scan_correction(Owner->Techno_Type_Class(), Rule->SlaveMinerScanCorrection) / 256 < farther",
+   "why": "Antares SlaveManagerClass_UpdateMiner_ScanCorrection (0x6B01A3): the miner's Harvester.ScanCorrection= (ares_harvester.cpp)."
+  },
+  {
+   "file": "src/slavemanager.cpp",
+   "old": "\tCell cell = Owner->ScanForTiberium(Rule->SlaveMinerShortScan / 256, false);\n\treturn cell != CELL_NONE;",
+   "new": "\tCell cell = Owner->ScanForTiberium(ares::harvester_short_scan(Owner->Techno_Type_Class(), Rule->SlaveMinerShortScan) / 256, false);\n\treturn cell != CELL_NONE;",
+   "why": "Antares SlaveManagerClass_UpdateMiner_ShortScan (0x6B006D, 0x6B026C): the miner's Harvester.ShortScan= (ares_harvester.cpp)."
+  },
+  {
+   "file": "src/slavemanager.cpp",
+   "old": "return Owner->ScanForTiberium(Rule->SlaveMinerLongScan / 256, true);",
+   "new": "return Owner->ScanForTiberium(ares::harvester_long_scan(Owner->Techno_Type_Class(), Rule->SlaveMinerLongScan) / 256, true);",
+   "why": "Antares SlaveManagerClass_UpdateMiner_LongScan (0x6AFDFC, 0x6B00BD, 0x6B02CC): the miner's Harvester.LongScan= (ares_harvester.cpp)."
+  },
+  {
+   "file": "src/slavemanager.cpp",
+   "old": "\t\tif (Rule->SlaveMinerKickFrameDelay + LastScanFrame < Unsorted::CurrentFrame) {\n\t\t\tCell cell = Owner->ScanForTiberium(Rule->SlaveMinerShortScan / 256, false);",
+   "new": "\t\tif (ares::enabled ? ares::harvester_can_kick(Owner->Techno_Type_Class(), LastScanFrame, Unsorted::CurrentFrame) : Rule->SlaveMinerKickFrameDelay + LastScanFrame < Unsorted::CurrentFrame) {\n\t\t\tCell cell = Owner->ScanForTiberium(ares::harvester_short_scan(Owner->Techno_Type_Class(), Rule->SlaveMinerShortScan) / 256, false);",
+   "why": "Antares SlaveManagerClass_ShouldWakeUp_ShortScan (0x6B1065): the miner's Harvester.KickDelay= and Harvester.ShortScan= (ares_harvester.cpp)."
+  },
+  {
+   "file": "src/unit.cpp",
+   "old": "ok = Goto_Weed(Rule->TiberiumLongScan / CELL_LEPTON_W);",
+   "new": "ok = Goto_Weed(ares::harvester_long_scan(Class, Rule->TiberiumLongScan) / CELL_LEPTON_W);",
+   "why": "Antares UnitClass_Mi_Harvest_LongScan (0x73E772): Harvester.LongScan= (ares_harvester.cpp)."
+  },
+  {
+   "file": "src/unit.cpp",
+   "old": "ok = Goto_Tiberium(Rule->TiberiumLongScan / CELL_LEPTON_W, hastarget);",
+   "new": "ok = Goto_Tiberium(ares::harvester_long_scan(Class, Rule->TiberiumLongScan) / CELL_LEPTON_W, hastarget);",
+   "why": "Antares UnitClass_Mi_Harvest_LongScan (0x73E851): Harvester.LongScan= (ares_harvester.cpp)."
+  },
+  {
+   "file": "src/unit.cpp",
+   "old": "cell = ScanForTiberium(Rule->TiberiumShortScan / CELL_LEPTON_W, false);",
+   "new": "cell = ScanForTiberium(ares::harvester_short_scan(Class, Rule->TiberiumShortScan) / CELL_LEPTON_W, false);",
+   "why": "Antares UnitClass_Mi_Harvest_ShortScan (0x73E9F1): Harvester.ShortScan= (ares_harvester.cpp)."
+  },
+  {
+   "file": "src/unit.cpp",
+   "old": "cell = Search_For_Weed(Rule->TiberiumShortScan / CELL_LEPTON_W);",
+   "new": "cell = Search_For_Weed(ares::harvester_short_scan(Class, Rule->TiberiumShortScan) / CELL_LEPTON_W);",
+   "why": "Antares UnitClass_Mi_Harvest_ShortScan (0x73EA17): Harvester.ShortScan= (ares_harvester.cpp)."
+  },
+  {
+   "file": "src/unit.cpp",
+   "old": "ok = Goto_Tiberium(Rule->TiberiumShortScan / CELL_LEPTON_W, false);",
+   "new": "ok = Goto_Tiberium(ares::harvester_short_scan(Class, Rule->TiberiumShortScan) / CELL_LEPTON_W, false);",
+   "why": "Antares UnitClass_Mi_Harvest_ShortScan (0x73EAA6): Harvester.ShortScan= (ares_harvester.cpp)."
+  },
+  {
+   "file": "src/unit.cpp",
+   "old": "ok = Goto_Weed(Rule->TiberiumShortScan / CELL_LEPTON_W);",
+   "new": "ok = Goto_Weed(ares::harvester_short_scan(Class, Rule->TiberiumShortScan) / CELL_LEPTON_W);",
+   "why": "Antares UnitClass_Mi_Harvest_ShortScan (0x73EAC6): Harvester.ShortScan= (ares_harvester.cpp)."
+  },
+  {
+   "file": "src/unit.cpp",
+   "old": "Distance_To(nearest) <= Rule->HarvesterTooFarDistance * CELL_LEPTON_W;",
+   "new": "Distance_To(nearest) <= ares::harvester_too_far(Class, Rule->HarvesterTooFarDistance) * CELL_LEPTON_W;",
+   "why": "Antares UnitClass_Mi_Harvest_TooFarDistance1 (0x73EC0E): Harvester.TooFarDistance= (ares_harvester.cpp)."
+  },
+  {
+   "file": "src/unit.cpp",
+   "old": "Distance_To(nearest) <= Rule->ChronoHarvTooFarDistance * CELL_LEPTON_W;",
+   "new": "Distance_To(nearest) <= ares::harvester_too_far(Class, Rule->ChronoHarvTooFarDistance) * CELL_LEPTON_W;",
+   "why": "Antares UnitClass_Mi_Harvest_TooFarDistance2 (0x73EE40): Harvester.TooFarDistance= (ares_harvester.cpp)."
+  },
+  {
+   "file": "src/unit.cpp",
+   "old": "int UnitClass::Do_MISSION_GUARD(void)\n{\n\tif (SlaveManager != NULL && Rule->SlaveMinerKickFrameDelay + CurrentMissionStartTime < Frame && ",
+   "new": "int UnitClass::Do_MISSION_GUARD(void)\n{\n\tif (SlaveManager != NULL && (ares::enabled ? ares::harvester_can_kick(Class, CurrentMissionStartTime, Frame) : Rule->SlaveMinerKickFrameDelay + CurrentMissionStartTime < Frame) && ",
+   "why": "Antares UnitClass_Mi_Guard_KickFrameDelay (0x74081F): Harvester.KickDelay= (ares_harvester.cpp)."
+  },
+  {
+   "file": "src/unit.cpp",
+   "old": "int UnitClass::Do_MISSION_GUARD_AREA(void)\n{\n\tif (SlaveManager != NULL && Rule->SlaveMinerKickFrameDelay + CurrentMissionStartTime < Frame && ",
+   "new": "int UnitClass::Do_MISSION_GUARD_AREA(void)\n{\n\tif (SlaveManager != NULL && (ares::enabled ? ares::harvester_can_kick(Class, CurrentMissionStartTime, Frame) : Rule->SlaveMinerKickFrameDelay + CurrentMissionStartTime < Frame) && ",
+   "why": "Antares UnitClass_Mi_AreaGuard_KickFrameDelay (0x74410D): Harvester.KickDelay= (ares_harvester.cpp)."
+  },
+  {
+   "file": "src/techno.cpp",
+   "old": "\t\tif (Get_Class_Weapon_Data(0)->Weapon != NULL && Get_Class_Weapon_Data(0)->Weapon->WarheadPtr->MindControl) {",
+   "new": "\t\tif (ares::enabled) ares::techno_init_managers(this);\n\t\tif (!ares::enabled && Get_Class_Weapon_Data(0)->Weapon != NULL && Get_Class_Weapon_Data(0)->Weapon->WarheadPtr->MindControl) {",
+   "why": "Antares TechnoClass_Init_1 (0x6F407D) and TechnoClass_Init_2 (0x6F4103, which skips the game's primary-only checks): the capture, temporal and parasite managers of any weapon slot (ares_technohooks.cpp)."
+  },
+  {
+   "file": "src/techno.cpp",
+   "old": "\t\tif (RTTI != RTTI_BUILDING && Get_Class_Weapon_Data(0)->Weapon != NULL && Get_Class_Weapon_Data(0)->Weapon->WarheadPtr->Parasite) {",
+   "new": "\t\tif (!ares::enabled && RTTI != RTTI_BUILDING && Get_Class_Weapon_Data(0)->Weapon != NULL && Get_Class_Weapon_Data(0)->Weapon->WarheadPtr->Parasite) {",
+   "why": "Antares TechnoClass_Init_2 (0x6F4103): as above."
+  },
+  {
+   "file": "src/techno.cpp",
+   "old": "\t\tif (Get_Class_Weapon_Data(0)->Weapon != NULL && Get_Class_Weapon_Data(0)->Weapon->WarheadPtr->Temporal) {\n\t\t\tTemporalImUsing = new TemporalClass(this);",
+   "new": "\t\tif (!ares::enabled && Get_Class_Weapon_Data(0)->Weapon != NULL && Get_Class_Weapon_Data(0)->Weapon->WarheadPtr->Temporal) {\n\t\t\tTemporalImUsing = new TemporalClass(this);",
+   "why": "Antares TechnoClass_Init_2 (0x6F4103): as above."
+  },
+  {
+   "file": "src/parasite.cpp",
+   "old": "// FUNCTION: GAMEMD 0x00629210\n",
+   "new": "#include \"ares_hooks.h\"\n// FUNCTION: GAMEMD 0x00629210\n",
+   "why": "The Ares calls (ares/src/ares_hooks.h) declared for this unit (ares_technohooks.cpp)."
+  },
+  {
+   "file": "src/parasite.cpp",
+   "old": "void ParasiteClass::UpdateSquid(void)\n{\n\tWeaponTypeClass * weapon = Owner->Get_Class_Weapon_Data(0)->Weapon;",
+   "new": "void ParasiteClass::UpdateSquid(void)\n{\n\tWeaponTypeClass * weapon = ares::parasite_weapon(Owner);",
+   "why": "Antares ParasiteClass_UpdateSquiddy (0x629804): the parasite weapon's own slot (ares_technohooks.cpp)."
+  },
+  {
+   "file": "src/parasite.cpp",
+   "old": "\t\tUpdateSquid();\n\t\treturn;\n\t}\n\tWeaponTypeClass * weapon = Owner->Get_Class_Weapon_Data(0)->Weapon;",
+   "new": "\t\tUpdateSquid();\n\t\treturn;\n\t}\n\tWeaponTypeClass * weapon = ares::parasite_weapon(Owner);",
+   "why": "Antares ParasiteClass_Update (0x62A020): the parasite weapon's own slot (ares_technohooks.cpp)."
+  },
+  {
+   "file": "src/parasite.cpp",
+   "old": "Owner->ParalysisTimer = Owner->Get_Class_Weapon_Data(0)->Weapon->ROF * 3;",
+   "new": "Owner->ParalysisTimer = ares::parasite_weapon(Owner)->ROF * 3;",
+   "why": "Antares Parasite_ExitUnit (0x62A7B1): the parasite weapon's own slot (ares_technohooks.cpp)."
+  },
+  {
+   "file": "src/unit.cpp",
+   "old": "void UnitClass::ReceiveGunner(FootClass * gunner)\n{\n",
+   "new": "void UnitClass::ReceiveGunner(FootClass * gunner)\n{\n\tif (ares::enabled) ares::gunner_received(this);\n",
+   "why": "Antares UnitClass_ReceiveGunner (0x74642C): the IFV's own temporal lets go and is kept aside (ares_technohooks.cpp)."
+  },
+  {
+   "file": "src/unit.cpp",
+   "old": "\t\t\t\tgunner->Arm = gunner->Rearm_Delay(0);\n\t\t\t}\n\t\t}\n\t}\n\tSet_Current_Weapon(0);\n}",
+   "new": "\t\t\t\tgunner->Arm = gunner->Rearm_Delay(0);\n\t\t\t}\n\t\t}\n\t}\n\tif (ares::enabled && TemporalImUsing == NULL) TemporalImUsing = ares::gunner_removed(this);\n\tSet_Current_Weapon(0);\n}",
+   "why": "Antares UnitClass_RemoveGunner (0x74653C): the IFV gets its own temporal back (ares_technohooks.cpp)."
+  },
+  {
+   "file": "src/aircraft.cpp",
+   "old": "\tif (!unit->Unlimbo(coord)) {\n\t\tCargo.Attach(unit);\n\t} else {",
+   "new": "\tif (!unit->Unlimbo(coord)) {\n\t\tif (ares::enabled) { ares::carryall_drop_failed(this, unit); return; }\n\t\tCargo.Attach(unit);\n\t} else {",
+   "why": "Antares AircraftClass_Carryall_Unload_DestroyCargo (0x416C4D): cargo that cannot be put down is destroyed with the carryall (ares_technohooks.cpp)."
+  },
+  {
+   "file": "src/aircraft.cpp",
+   "old": "\t\tMap.RevealArea3(PositionCoord, unit->LastSightRange - 3, unit->LastSightRange + 3, false);\n\t\tCell nearby = Nearby_Location();",
+   "new": "\t\tif (ares::enabled) ares::carryall_drop_update(unit);\n\t\tMap.RevealArea3(PositionCoord, unit->LastSightRange - 3, unit->LastSightRange + 3, false);\n\t\tCell nearby = Nearby_Location();",
+   "why": "Antares AircraftClass_Carryall_Unload_UpdateCargo (0x416C94): the dropped unit takes its cell, an unpowered one stays off (ares_technohooks.cpp)."
+  },
+  {
+   "file": "src/aircraft.cpp",
+   "old": "\t\t\tTransmit_Message(RADIO_OVER_OUT);\n\t\t}\n\t\tif (nearby != CELL_NONE) {",
+   "new": "\t\t\tTransmit_Message(RADIO_OVER_OUT);\n\t\t}\n\t\tif (ares::enabled) ares::carryall_drop_guard(unit);\n\t\tif (nearby != CELL_NONE) {",
+   "why": "Antares AircraftClass_Carryall_Unload_Guard (0x416CF4): the dropped unit guards where it landed, back in its team (ares_technohooks.cpp)."
+  },
+  {
+   "file": "src/techno.cpp",
+   "old": "\t\tDynamicVectorClass<ParticleSystemTypeClass const *> sparks;\n",
+   "new": "\t\tDynamicVectorClass<ParticleSystemTypeClass const *> sparks;\n\t\tif (ares::enabled) ares::damage_spark_systems(this, sparks);\n",
+   "why": "Antares TechnoClass_Update_SparkParticles (0x6FAD49): [TechnoType] DamageSparksParticleSystems= (ares_technohooks.cpp)."
+  },
+  {
+   "file": "src/techno.cpp",
+   "old": "\t\t\tDynamicVectorClass<ParticleSystemTypeClass const *> systems;\n",
+   "new": "\t\t\tDynamicVectorClass<ParticleSystemTypeClass const *> systems;\n\t\t\tif (ares::enabled) ares::damage_smoke_systems(this, systems);\n",
+   "why": "Antares TechnoClass_ReceiveDamage_SmokeParticles (0x702894): [TechnoType] DamageSmokeParticleSystems= (ares_technohooks.cpp)."
+  },
+  {
+   "file": "src/techno.cpp",
+   "old": "\t\t\tif (ares::enabled) ares::techno_spill_tiberium(this);\n",
+   "new": "\t\t\tif (ares::enabled) ares::techno_spill_tiberium(this);\n\t\t\tif (ares::enabled) ares::techno_tiberium_remains(this);\n",
+   "why": "Antares TechnoClass_ReceiveDamage_TiberiumHeal (0x702216): TiberiumRemains= (ares_technohooks.cpp)."
+  },
+  {
+   "file": "src/unit.cpp",
+   "old": "\t\t// The game sums the cargo power here without applying area damage.\n",
+   "new": "\t\t// The game sums the cargo power here without applying area damage.\n\t\tif (ares::enabled) ares::unit_tiberium_explosive(this);\n",
+   "why": "Antares UnitClass_Destroy_TiberiumExplosive (0x738749): the harvester explodes with its ore's power ([CombatDamage] TiberiumExplosiveWarhead=, [AudioVisual] TiberiumExplosiveAnim=; ares_technohooks.cpp)."
+  },
+  {
+   "file": "src/unit.cpp",
+   "old": "\tif (why == PCP_END) {\n\t\tTechnoClass * whom = FUN_0065AD30(0);\n",
+   "new": "\tif (why == PCP_END) {\n\t\tTechnoClass * whom = FUN_0065AD30(0);\n\t\tif (ares::enabled && ares::visceroid_merge(this)) return;\n",
+   "why": "Antares UnitClass_UpdatePosition_Visceroid (0x739F21): two small visceroids in one cell become a LargeVisceroid (ares_technohooks.cpp)."
+  },
+  {
+   "file": "src/techno.cpp",
+   "old": "\t\t\tif (tclass->DamageParticleSystems[i]->BehavesLike == PSYS_BEHAVIOR_SPARK) {",
+   "new": "\t\t\tif (!ares::enabled && tclass->DamageParticleSystems[i]->BehavesLike == PSYS_BEHAVIOR_SPARK) {",
+   "why": "DamageSparksParticleSystems=, as above: the game's list only without Ares."
+  },
+  {
+   "file": "src/techno.cpp",
+   "old": "\t\t\t\tif (Techno_Type_Class()->DamageParticleSystems[index]->BehavesLike == 0) {",
+   "new": "\t\t\t\tif (!ares::enabled && Techno_Type_Class()->DamageParticleSystems[index]->BehavesLike == 0) {",
+   "why": "DamageSmokeParticleSystems=, as above: the game's list only without Ares."
   }
  ]
 }

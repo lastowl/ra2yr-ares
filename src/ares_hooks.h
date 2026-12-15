@@ -33,6 +33,10 @@ class Coord;
 class AnimClass;
 
 class AircraftClass;
+class TemporalClass;
+class LocomotionClass;
+class FacingClass;
+class ParticleSystemTypeClass;
 class UnitClass;
 class InfantryTypeClass;
 class WeaponTypeClass;
@@ -150,6 +154,7 @@ void warhead_more_removed(WarheadTypeClass const *warhead);
 void warhead_read_rules(CCINIClass &ini);
 bool warhead_can_affect(WarheadTypeClass const *warhead, TechnoClass const *target, HouseClass *source);
 bool warhead_prevents_scatter(WarheadTypeClass const *warhead);
+bool warhead_bridge_absolute(WarheadTypeClass const *warhead);
 AnimTypeClass const *warhead_inf_death_anim(WarheadTypeClass const *warhead);
 // Animations' CustomPalette (ares_animpal.cpp).
 void anim_type_read_ini(AnimTypeClass &type, CCINIClass &ini);
@@ -371,6 +376,7 @@ int super_anim_height(SuperWeaponTypeClass const *type);
 bool chrono_kill_organic(SuperClass const &warp, TechnoClass const *techno);
 bool chrono_moves_curtained(SuperClass const &warp);
 void chrono_blasts(SuperClass const &warp, Coord const &from, Coord const &to);
+SuperClass *chrono_last_sphere(HouseClass const *house);
 WeaponTypeClass const *temporal_weapon(TechnoClass *owner, AbstractClass *target);   // ares_weapons.cpp
 bool temporal_abduct(TechnoClass *owner, TechnoClass *target);   // ares_abduct.cpp: Abductor.Temporal
 void convert_deploy(TechnoClass *unit);
@@ -472,6 +478,9 @@ int swtypes_protect_fade(SuperWeaponTypeClass const *type);
 int swtypes_protect_outage(SuperWeaponTypeClass const *type);
 bool swtypes_effect(SuperWeaponTypeClass const *type, HouseClass *house, Cell const &cell);
 bool swtypes_battery_overpowered(BuildingClass const *building);
+bool swtypes_battery_keeps_online(BuildingClass const *building);
+int swtypes_battery_power(HouseClass const *house);
+void swtypes_battery_off(SuperClass &super);
 HouseClass *swtypes_deliver_owner(SuperWeaponTypeClass const *type, HouseClass *house);
 void swtypes_droppod_trailer(Coord const &coord);
 bool swtypes_light_update();
@@ -1052,6 +1061,45 @@ void urban_building_removed(TechnoClass const *techno);
 void urban_after_load();
 // ares_storage.cpp: Refinery.UseStorage=, TiberiumSpill=, Tiberian Sun's silo storage.
 void storage_read_type(TechnoTypeClass const &type, CCINIClass &ini);
+// ares_harvester.cpp: Harvester.LongScan/ShortScan/ScanCorrection/TooFarDistance/KickDelay.
+void harvester_read_type(TechnoTypeClass const &type, CCINIClass &ini);
+void harvester_type_removed(AbstractTypeClass const *type);
+int harvester_long_scan(TechnoTypeClass const *type, int fallback);
+int harvester_short_scan(TechnoTypeClass const *type, int fallback);
+int harvester_scan_correction(TechnoTypeClass const *type, int fallback);
+int harvester_too_far(TechnoTypeClass const *type, int fallback);
+bool harvester_can_kick(TechnoTypeClass const *type, int last, int now);
+// ares_technohooks.cpp: weapon managers per slot, gunner temporals, carryall drops, damage particles,
+// TiberiumRemains, TiberiumExplosive, visceroids.
+void technohooks_read_type(TechnoTypeClass const &type, CCINIClass &ini);
+void technohooks_type_removed(AbstractTypeClass const *type);
+void technohooks_read_rules(CCINIClass &ini);
+void technohooks_after_load();
+void techno_init_managers(TechnoClass *techno);
+WeaponTypeClass *parasite_weapon(FootClass const *owner);
+void gunner_received(UnitClass *unit);
+TemporalClass *gunner_removed(UnitClass *unit);
+void gunner_techno_removed(TechnoClass const *techno);
+void carryall_drop_failed(AircraftClass *carryall, FootClass *cargo);
+void carryall_drop_update(FootClass *cargo);
+void carryall_drop_guard(FootClass *cargo);
+void damage_spark_systems(TechnoClass const *techno, DynamicVectorClass<ParticleSystemTypeClass const *> &out);
+void damage_smoke_systems(TechnoClass const *techno, DynamicVectorClass<ParticleSystemTypeClass const *> &out);
+void techno_tiberium_remains(TechnoClass *techno);
+void unit_tiberium_explosive(UnitClass *unit);
+bool visceroid_merge(UnitClass *unit);
+// ares_locos.cpp: hover DeployToLand, idle hovers, DeployDir, DigIn/DigOut sounds and anims.
+void locos_read_type(TechnoTypeClass const &type, CCINIClass &ini);
+void locos_type_removed(AbstractTypeClass const *type);
+bool hover_deploy_to_land(LocomotionClass *loco, FootClass *linked);
+void hover_move_to(FootClass *linked);
+void hover_stop_if_idle(FootClass *linked);
+bool unit_deploy_turning(UnitClass *unit);
+void jumpjet_deploy_facing(FacingClass &facing, FootClass *linked);
+void tunnel_dig(FootClass *linked, bool dig_in, bool anim);
+// ares_bugfix2.cpp
+int pip_parse(char const *text, int fallback, char const *section, char const *entry);
+bool clip_fill(int &x, int &y, int &width, int &height, int surface_width, int surface_height);
 void storage_type_removed(AbstractTypeClass const *type);
 float house_give_tiberium(HouseClass *house, float amount, int slot);
 void deposit_tiberium(TechnoClass *refinery, float amount, float bonus, int slot);

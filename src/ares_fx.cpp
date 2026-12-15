@@ -714,6 +714,12 @@ void fx_particle_detached(ParticleClass *particle)
 {
     ParticleSystemClass *system = particle->System;
     if (!system) return;
+    // A Delete_Me'd particle can outlive its system in ObjectsToDelete (and a scenario being cleared
+    // deletes systems first): only a system that is still alive is told.
+    bool alive = false;
+    for (int i = 0; i < ParticleSystems.Count(); ++i)
+        if (ParticleSystems[i] == system) { alive = true; break; }
+    if (!alive) return;
     // the system's own Detach (called without the vtable: it only takes the particle off its list here)
     system->ParticleSystemClass::Detach(particle, true);
 }
