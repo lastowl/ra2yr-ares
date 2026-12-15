@@ -23,6 +23,10 @@ play.
 
 ## Building
 
+The build option this uses (`RA2_YR_EXTENSION`) is proposed in
+[redalert2-modern pull request 24](https://github.com/meastes/redalert2-modern/pull/24). Until it is merged,
+build from that branch (`lastowl/redalert2-modern`, `mod-support`).
+
 Clone this repository next to redalert2-modern and build the game with Ares:
 
 ```sh
