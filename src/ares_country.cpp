@@ -127,5 +127,5 @@ Surface *country_flag(int country)
     return surface;
 }
 
-void country_type_removed(AbstractTypeClass const *type) { exts.remove(type); }
+void country_type_removed(AbstractTypeClass const *type) { exts.remove(type); spy_country_removed((HouseTypeClass const *)type); }
 }  // namespace ares

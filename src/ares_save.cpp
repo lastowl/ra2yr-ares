@@ -357,7 +357,7 @@ struct Module {
 };
 Module const modules[] = {
     {"ATCH", 1, attach_save, attach_load},
-    {"SPY ", 1, spy_save, spy_load},
+    {"SPY ", 2, spy_save, spy_load},
     {"REVE", 1, reverse_save, reverse_load},
     {"TART", 1, technoart_save, technoart_load},
     {"CHRO", 1, chronosphere_save, chronosphere_load},
@@ -372,6 +372,7 @@ Module const modules[] = {
     {"KEYS", 1, keys_save, keys_load},
     {"TUNL", 1, tunnel_save, tunnel_load},
     {"BFIX", 1, bldfix_save, bldfix_load},
+    {"DEGR", 1, degrade_save, degrade_load},
 };
 int const module_count = (int)(sizeof modules / sizeof *modules);
 }  // namespace

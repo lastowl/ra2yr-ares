@@ -114,6 +114,8 @@ int tunnel_save(SaveOut &out);
 int tunnel_load(SaveIn &in);
 int bldfix_save(SaveOut &out);
 int bldfix_load(SaveIn &in);
+int degrade_save(SaveOut &out);
+int degrade_load(SaveIn &in);
 bool save_logging();
 }
 

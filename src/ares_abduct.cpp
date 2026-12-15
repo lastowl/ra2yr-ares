@@ -16,7 +16,8 @@
 //     VehicleThief.BreakMindControl=no keeps a thief off mind-controlled vehicles. A mind-controlled
 //     hijacker hands its controller the vehicle. The AI's taken vehicle hunts, a human's guards.
 // An abduction raises the trigger events Abducted(_ByHouse) and AbductSomething(_OfHouse) (ares_trigger.cpp).
-// Not ported: Abductor.Temporal, the VehicleTaken trigger events, detaching an
+// Abductor.Temporal=yes: a temporal (Warp) weapon that is also Abductor=yes takes in what it would erase.
+// Not ported: the VehicleTaken trigger events, detaching an
 // abducted spawn from its spawner (spawned units are not abducted), SlaveManager.ZeroOutSlaves,
 // Operator= drivers (who ride as passengers), driving aircraft and strange buildings (the game's
 // Theft_AI takes units only), VehicleThief.LeaveSound/KillPilots/OneTime (read; ares_survivor.cpp
@@ -62,6 +63,7 @@ namespace {
 struct Abductor {
     bool on = false;
     bool change_owner = false;
+    bool temporal = false;   // Abductor.Temporal
     double below = 1.0;
     int max_health = 0;
     AnimTypeClass *anim = nullptr;
@@ -109,6 +111,7 @@ void abduct_read_weapon(WeaponTypeClass &weapon, CCINIClass &ini)
         if (strchr(text, '%')) a.below /= 100.0;
     }
     a.max_health = ini.Get_Int(section, "Abductor.MaxHealth", a.max_health);
+    a.temporal = ini.Get_Bool(section, "Abductor.Temporal", a.temporal);
     if (present(ini, section, "Abductor.Anim", text, sizeof text))
         a.anim = strcasecmp(text, "none") ? AnimTypeClass::Find_Or_Make(text) : nullptr;
     if (!a.on) weapons.remove(&weapon);
@@ -129,6 +132,10 @@ void abduct_type_removed(AbstractTypeClass const *type) { immune_types.remove(ty
 
 // BulletClass::Detonate, before the warhead's effects (Antares 0x46920B conductAbduction): true if the
 // target was taken (the bullet is neutered and limboed; the area effects are skipped).
+namespace {
+bool take(Abductor const *a, WeaponTypeClass const *weapon, TechnoClass *attacker, FootClass *target);
+}
+
 bool abduct_detonate(BulletClass *bullet, Coord const &coord, TechnoClass *attacker)
 {
     if (!bullet || !bullet->WeaponType || !attacker || !bullet->TarCom) return false;
@@ -138,11 +145,32 @@ bool abduct_detonate(BulletClass *bullet, Coord const &coord, TechnoClass *attac
     if (!(bullet->TarCom->AbstractFlags & 4)) return false;  // a foot object
     FootClass *target = (FootClass *)bullet->TarCom;
     if (target->Center_Coord().Distance_To(coord) >= 64) return false;
+    if (!take(a, bullet->WeaponType, attacker, target)) return false;
+    bullet->Strength = 0;
+    bullet->DamageMultiplier = 0;
+    bullet->Limbo();
+    return true;
+}
+
+// TemporalClass::AI, the target erased (Antares TemporalClass_Update_Abductor 0x71AAAC): Abductor.Temporal=yes
+// on the warp weapon takes the target in instead. true: taken (the temporal has let go of it).
+bool temporal_abduct(TechnoClass *owner, TechnoClass *target)
+{
+    if (!owner || !target || !(target->AbstractFlags & 4)) return false;
+    WeaponTypeClass const *weapon = temporal_weapon(owner, target);
+    Abductor const *a = weapon ? weapons.find(weapon) : nullptr;
+    if (!a || !a->on || !a->temporal) return false;
+    return take(a, weapon, owner, (FootClass *)target);
+}
+
+namespace {
+bool take(Abductor const *a, WeaponTypeClass const *weapon, TechnoClass *attacker, FootClass *target)
+{
     if (!attacker->IsActive || !target->IsActive || target->IsInLimbo) return false;
     TechnoTypeClass const *ttype = target->Techno_Type_Class();
     TechnoTypeClass const *atype = attacker->Techno_Type_Class();
     if (!ttype || !atype || immune_to_abduction(ttype)) return false;
-    if (!warhead_can_affect(bullet->WeaponType->WarheadPtr, target, attacker->House)) return false;
+    if (!warhead_can_affect(weapon->WarheadPtr, target, attacker->House)) return false;
     if (target->IsIronCurtained()) return false;
     if (a->below < target->Get_Health_Ratio()) return false;
     if (a->max_health > 0 && a->max_health < target->Strength) return false;
@@ -207,16 +235,13 @@ bool abduct_detonate(BulletClass *bullet, Coord const &coord, TechnoClass *attac
     attacker->AddPassenger(target);
     trigger_abducted(target, attacker, victim_owner);
 
-    bullet->Strength = 0;
-    bullet->DamageMultiplier = 0;
-    bullet->Limbo();
-
     if (log_on()) {
         ++logged;
-        fprintf(stderr, "ares: %s abducted %s with %s\n", atype->Name(), ttype->Name(), bullet->WeaponType->Name());
+        fprintf(stderr, "ares: %s abducted %s with %s\n", atype->Name(), ttype->Name(), weapon->Name());
     }
     return true;
 }
+}  // namespace
 
 // ---- vehicle thieves and drivers -----------------------------------------------------------------------
 

@@ -91,12 +91,13 @@ struct BuildExt {
     int unsellable = -1;           // -1: [General] UnitsUnsellable=
     int list_count = 0;            // lists 1..list_count (list 0 is the game's Prerequisite=)
     PrereqList lists[LISTS_MAX];
+    PrereqList negative;   // Prerequisite.Negative
     unsigned theaters = ~0u;
     BuildExt() { memset(lists, 0, sizeof lists); }
     bool any() const
     {
         return is_passable || solid_height || solid_level != 1 || cash_display || unit_sell >= 0 || dock_set ||
-               unsellable >= 0 || list_count > 0 || theaters != ~0u;
+               unsellable >= 0 || list_count > 0 || theaters != ~0u || negative.count > 0;
     }
 };
 ExtMap<AbstractTypeClass, BuildExt> types;
@@ -351,6 +352,8 @@ void buildings_read_type(TechnoTypeClass const &type, CCINIClass &ini)
         snprintf(key, sizeof key, "Prerequisite.List%d", i);
         read_list(ini, section, key, e.lists[i - 1]);
     }
+
+    if (ini.Is_Present(section, "Prerequisite.Negative")) read_list(ini, section, "Prerequisite.Negative", e.negative);
 
     if (ini.Get_String(section, "Prerequisite.RequiredTheaters", "", text, sizeof text)) {
         e.theaters = 0;
@@ -612,6 +615,16 @@ bool buildings_theater_allowed(TechnoTypeClass const *type)
     static int logged = 0;
     if (!ok && logged < LOG_MAX) { ++logged; say("[%s] Prerequisite.RequiredTheaters: not in this theater", type->Name()); }
     return ok;
+}
+
+// HouseClass::Can_Build (Antares RequirementsMet): forbidden while the house owns any of Prerequisite.Negative.
+bool buildings_negative_met(HouseClass const *house, TechnoTypeClass const *type)
+{
+    BuildExt const *e = ext_of(type);
+    if (!e || !e->negative.count || !house) return true;
+    for (int i = 0; i < e->negative.count; ++i)
+        if (owns((HouseClass *)house, e->negative.items[i])) return false;
+    return true;
 }
 
 // HouseClass::Can_Build, a human house, before the game's Prerequisite= list: one of Prerequisite.List1..n

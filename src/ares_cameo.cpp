@@ -70,6 +70,7 @@ CameoExt &techno_ext(TechnoTypeClass const *type)
 // infiltrated barracks or war factory makes veteran.
 bool cameo_is_elite(TechnoTypeClass const *type)
 {
+    if (spy_cameo_elite(type)) return true;
     if (!PlayerPtr || !type->IsTrainable) return false;
     switch (type->Fetch_RTTI()) {
     case RTTI_INFANTRYTYPE: return PlayerPtr->BarracksInfiltrated;

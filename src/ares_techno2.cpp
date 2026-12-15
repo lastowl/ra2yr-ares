@@ -19,7 +19,10 @@
 //   (DEST, CARRIER, VCARR, YAHCR, LEVI, QUETZ, FAGUAR), YAHIVE 0%; Yuri, Yuri Prime, mastermind and the
 //   psychic towers 100%; MORALES, AIMORA and CBRIS from airstrikes.
 //   [TechnoType] SelfHealing.Rate= minutes between self-heal steps (default [General] RepairRate). Mental
-//   Omega: ASSN .01, ZORB_N .015, GOTTER .02, ORCINX .01.
+//   Omega: ASSN .01, ZORB_N .015, GOTTER .02, ORCINX .01. SelfHealing.Amount= (and .RookieAmount/
+//   .VeteranAmount/.EliteAmount; default 1) points a step, up to SelfHealing.Max= (and per rank; default
+//   1.0) of its strength; SelfHealing.CombatDelay= frames without self-healing after damage lands (Red
+//   Resurrection: 201 types).
 //   [TechnoType] Drain.Local= (and Drain.Amount=): a drained power plant loses only its own output instead
 //   of blacking out the house. Mental Omega: DISK.
 //   [TechnoType] VoiceAirstrikeAttack= the voice when an airstrike starts (the designator's, else the
@@ -27,9 +30,8 @@
 // Not ported: CanBeDriven= (Antares reads it, on types and countries, and
 // never uses it; Mental Omega sets it on the Special and Neutral countries), Refinery.UseStorage= (Mental
 // Omega sets only the default "no": the money goes to the bank, which the decomp's Give_Tiberium already
-// does; the decomp has no refinery storage to choose), SelfHealing.Amount/Max/CombatDelay (unset by Mental
-// Omega; the game's 1 point to full health is Ares's default), promoting a gunner or occupant at once after
-// a kill (the rank shows when it leaves), the crashing/sinking self-heal guard (0x6FA743).
+// does; the decomp has no refinery storage to choose), promoting a gunner or occupant at once after
+// a kill (the rank shows when it leaves).
 #include "always.h"
 #include "ccini.h"
 #include "globals.h"
@@ -82,6 +84,10 @@ struct TypeExt {
     // SelfHealing.Rate (minutes)
     bool heal_rate_set = false;
     double heal_rate = 0.0;
+    // SelfHealing.Amount / .Max (Rookie, Veteran, Elite) and .CombatDelay
+    int heal_amount[3] = {1, 1, 1};
+    double heal_max[3] = {1.0, 1.0, 1.0};
+    int heal_combat_delay = 0;
     // Drain.Local / Drain.Amount
     bool drain_local = false;
     int drain_amount = 0;
@@ -96,6 +102,10 @@ struct TypeExt {
 };
 TypeExt const defaults;
 ExtMap<TechnoTypeClass, TypeExt> types;
+
+// SelfHealing.CombatDelay: the frame until which a techno counts as in combat.
+struct Combat { int until = 0; };
+ExtMap<TechnoClass, Combat> combat;
 
 // The objects whose payload was made (Antares TechnoExt PayloadCreated); only those of a type with one.
 struct Made { char unused; };
@@ -220,6 +230,29 @@ void techno2_read_type(TechnoTypeClass const &type, CCINIClass &ini)
     has_d[4] = read_double(ini, s, "Experience.SpawnModifier", d[4]);
     has_d[5] = read_double(ini, s, "Experience.AirstrikeModifier", d[5]);
     has_d[6] = read_double(ini, s, "SelfHealing.Rate", d[6]);
+    // Ares's Promotable: "SelfHealing.Amount" for all ranks, then SelfHealing.RookieAmount etc.
+    static char const *const ranks[3] = {"Rookie", "Veteran", "Elite"};
+    int heal_amount[3];
+    double heal_max[3];
+    bool has_heal = false;
+    {
+        TypeExt const *had = types.find(&type);
+        TypeExt const &h = had ? *had : defaults;
+        for (int r = 0; r < 3; ++r) { heal_amount[r] = h.heal_amount[r]; heal_max[r] = h.heal_max[r]; }
+        char key[64], t[32];
+        if (text_of(ini, s, "SelfHealing.Amount", t, sizeof t)) { has_heal = true; for (int &a : heal_amount) a = atoi(t); }
+        double v;
+        if (read_double(ini, s, "SelfHealing.Max", v)) { has_heal = true; for (double &m : heal_max) m = v; }
+        for (int r = 0; r < 3; ++r) {
+            snprintf(key, sizeof key, "SelfHealing.%sAmount", ranks[r]);
+            if (text_of(ini, s, key, t, sizeof t)) { has_heal = true; heal_amount[r] = atoi(t); }
+            snprintf(key, sizeof key, "SelfHealing.%sMax", ranks[r]);
+            if (read_double(ini, s, key, v)) { has_heal = true; heal_max[r] = v; }
+        }
+    }
+    char delay_text[32];
+    bool has_delay = text_of(ini, s, "SelfHealing.CombatDelay", delay_text, sizeof delay_text);
+    any |= has_heal || has_delay;
     char amount[32], voice[NAME];
     bool has_amount = text_of(ini, s, "Drain.Amount", amount, sizeof amount);
     bool has_voice = text_of(ini, s, "VoiceAirstrikeAttack", voice, sizeof voice);
@@ -230,6 +263,8 @@ void techno2_read_type(TechnoTypeClass const &type, CCINIClass &ini)
 
     // Only the keys given change (a map's rules read again over the game's).
     TypeExt &x = *types.find_or_make(&type);
+    if (has_heal) for (int r = 0; r < 3; ++r) { x.heal_amount[r] = heal_amount[r]; x.heal_max[r] = heal_max[r]; }
+    if (has_delay) x.heal_combat_delay = atoi(delay_text);
     if (e.payload_count >= 0) {
         x.payload_count = e.payload_count;
         memcpy(x.payload, e.payload, sizeof x.payload);
@@ -339,13 +374,14 @@ void payload_create(TechnoClass *techno)
     }
 }
 
-void payload_techno_removed(TechnoClass const *techno) { made.remove(techno); }
+void payload_techno_removed(TechnoClass const *techno) { made.remove(techno); combat.remove(techno); }
 
 // After a load: the flags its save has (payload_load); a save without them takes everything that has been on
 // the map as having its payload (a carrier still in a factory gets it when it comes out).
 void payload_after_load()
 {
     made.clear();
+    combat.clear();
     for (int i = 0; i < Technos.Count(); ++i) {
         TechnoClass *t = Technos[i];
         if (!t) continue;
@@ -505,6 +541,46 @@ int self_heal_frames(TechnoClass const *techno)
         fprintf(stderr, "ares: %s self-heals every %d frames\n", techno->Techno_Type_Class()->Name(), frames);
     }
     return frames;
+}
+
+// TechnoClass::Take_Damage, damage that landed (Antares TechnoClass_ReceiveDamage, SelfHealing.CombatDelay).
+void self_heal_combat(TechnoClass *techno)
+{
+    if (!techno) return;
+    TechnoTypeClass const *type = techno->Techno_Type_Class();
+    TypeExt const *e = type ? types.find(type) : NULL;
+    if (!e || e->heal_combat_delay <= 0) return;
+    combat.find_or_make(techno)->until = Unsorted::CurrentFrame + e->heal_combat_delay;
+}
+
+// Antares TechnoExt::GetSelfHealAmount (0x70BE80, 0x6FA743): how much the techno heals this frame (0: none).
+// The game's Should_Self_Heal_Now and its one point, with SelfHealing.Rate/Amount/Max/CombatDelay.
+int self_heal_amount(TechnoClass const *techno)
+{
+    if (!techno) return 0;
+    TechnoTypeClass const *type = techno->Techno_Type_Class();
+    if (!type) return 0;
+    if (Combat const *c = combat.find(techno)) if (Unsorted::CurrentFrame < c->until) return 0;
+    if (!type->IsSelfHealing && !techno->Has_Ability(ABILITY_SELF_HEAL)) return 0;
+    if (Unsorted::CurrentFrame % self_heal_frames(techno) != 0) return 0;
+    TypeExt const &e = ext_of(type);
+    int rank = techno->Veterancy.Is_Elite() ? 2 : techno->Veterancy.Is_Veteran() ? 1 : 0;
+    int strength = type->MaxStrength;
+    int max_health = (int)(e.heal_max[rank] * strength) + 1;
+    if (max_health > strength) max_health = strength;
+    if (max_health < 1) max_health = 1;
+    int health = techno->Strength;
+    if (!health || health >= max_health) return 0;
+    int amount = e.heal_amount[rank];
+    if (amount > max_health - health) amount = max_health - health;
+    return amount < 0 ? 0 : amount;
+}
+
+// TechnoClass::AI's self-heal step (Antares TechnoClass_Update_SelfHeal 0x6FA743): none while crashing or sinking.
+int self_heal_step(TechnoClass const *techno)
+{
+    if (!techno || techno->IsCrashing || techno->IsSinking) return 0;
+    return self_heal_amount(techno);
 }
 
 // ---- local drain ----------------------------------------------------------------------------------------

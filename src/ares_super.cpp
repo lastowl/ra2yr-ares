@@ -337,6 +337,13 @@ bool super_pay(SuperClass &super)
     return true;
 }
 
+// SW.AnimationHeight (the Chronosphere's warp animations, ares_chronosphere.cpp chrono_blasts).
+int super_anim_height(SuperWeaponTypeClass const *type)
+{
+    SuperExt const *ext = type ? types.find(type) : nullptr;
+    return ext ? ext->anim_height : 0;
+}
+
 // SuperClass::CreateChronoAnim: a ChronoSphere's placement marker (Antares SW_ChronoSphere::GetAnim, SW.Animation,
 // default [General] ChronoPlacement).
 AnimTypeClass const *super_chrono_anim(SuperWeaponTypeClass const *type)
@@ -357,7 +364,8 @@ bool super_launch(SuperClass &super, Cell const &cell, bool)
     if (ext->anim && cell != CELL_NONE && !chrono) {
         Coord coord = Map[cell].Center_Coord();
         coord.Z += ext->anim_height;
-        new AnimClass(ext->anim, coord);
+        AnimClass *anim = new AnimClass(ext->anim, coord);
+        if (anim && !super_anim_visible(super.Class, super.House)) anim->Invisible = true;
     }
     if (ext->type == AS_NONE) return false;
     if (logging()) fprintf(stderr, "ares: [%s] launched at %d,%d\n", super.Class->Name(), cell.X, cell.Y);

@@ -12,6 +12,13 @@
 //       a vehicle (moved only if SW.AffectsTarget has units; placed on the nearest free cell within 10).
 //     Chronosphere.BlowUnplaceable= (yes): a building that cannot be put at its destination (and goes back
 //       where it was) is destroyed; vehicles-as-buildings always are.
+//     Chronosphere.KillOrganic= (yes) / Chronosphere.KillTeleporters= (no): organic technos are killed rather
+//       than moved, Teleporter=yes ones only with KillTeleporters; Chronosphere.AffectsIronCurtain= (no) and
+//       Chronosphere.AffectsUnwarpable= (yes): iron-curtained and Warpable=no technos are moved (or killed)
+//       too; Chronosphere.AffectsUndeployable= (no): a building with UndeploysInto= is moved like a vehicle
+//       even if SW.AffectsTarget leaves out buildings; Chronosphere.BlastSrc= / Chronosphere.BlastDest=
+//       (default [General] ChronoBlast / ChronoBlastDest): the animations at both ends of the warp.
+//       (Chronosphere.KillCargo= is read by Antares and never used.)
 //   [TechnoType] Chronoshift.IsVehicle= (no): see above.
 //   [General] ChronoInfantryCrush= (yes): no: infantry chronoshifted onto a cell with anything that is not
 //     infantry dies itself instead of crushing it.
@@ -32,6 +39,7 @@
 #include "foot.h"
 #include "house.h"
 #include "light.h"
+#include "anim.h"
 #include "map.h"
 #include "object.h"
 #include "super.h"
@@ -56,6 +64,9 @@ struct SphereExt {
     int targets = T_INFANTRY | T_UNIT;   // SW.AffectsTarget (infantry, units, buildings)
     int houses = H_OWNER | H_ALLIES | H_ENEMIES;   // SW.AffectsHouse
     int width = 3, height = 3;       // SW.Range
+    bool kill_organic = true, kill_teleporters = false;   // Chronosphere.KillOrganic / KillTeleporters
+    bool affect_curtain = false, affect_unwarpable = true, affect_undeployable = false;
+    AnimTypeClass const *blast_src = nullptr, *blast_dest = nullptr; bool blast_src_set = false, blast_dest_set = false;
 };
 ExtMap<AbstractTypeClass, SphereExt> spheres;
 ExtMap<AbstractTypeClass, bool> vehicles;   // Chronoshift.IsVehicle=yes
@@ -147,14 +158,17 @@ bool chronoport(Machine &m, SphereExt const &e, BuildingClass *b, Cell const &so
     if (type->IsBridgeRepairHut) return false;
     bool vehicle = false;
     if (e.reconsider) vehicle = is_vehicle_type(type);
-    // Chronosphere.AffectsUndeployable (no): undeployers are not forced through
-    if (!vehicle && !(e.targets & T_BUILDING)) return false;
-    if (vehicle && !(e.targets & T_UNIT)) return false;
+    if (!e.affect_undeployable || !type->UndeploysInto) {
+        if (!vehicle && !(e.targets & T_BUILDING)) return false;
+        if (vehicle && !(e.targets & T_UNIT)) return false;
+    } else {
+        vehicle = true;   // force vehicle placement rules
+    }
     if (b->IsImmobilized || b->In_Air() || b->IsBeingWarpedOut() || b->IsWarpingIn()) return false;
-    // Chronosphere.AffectsUnwarpable (yes): Warpable=no is moved too
-    if (b->IsIronCurtained()) return false;    // Chronosphere.AffectsIronCurtain (no)
-    if (type->Organic) {                        // Chronosphere.KillOrganic (yes), KillTeleporters (no)
-        if (!type->Teleporter) {
+    if (!type->Warpable && !e.affect_unwarpable) return false;
+    if (b->IsIronCurtained() && !e.affect_curtain) return false;
+    if (type->Organic && e.kill_organic) {
+        if (!type->Teleporter || e.kill_teleporters) {
             int strength = type->MaxStrength;
             b->Take_Damage(strength, 0, Rule->C4Warhead, NULL, true, false, m.owner);
             return false;
@@ -273,7 +287,20 @@ void chronosphere_read_super(SuperWeaponTypeClass &type, CCINIClass &ini)
     SphereExt &e = *spheres.find_or_make(&type);
     e.reconsider = ini.Get_Bool(section, "Chronosphere.ReconsiderBuildings", e.reconsider);
     e.blow = ini.Get_Bool(section, "Chronosphere.BlowUnplaceable", e.blow);
+    e.kill_organic = ini.Get_Bool(section, "Chronosphere.KillOrganic", e.kill_organic);
+    e.kill_teleporters = ini.Get_Bool(section, "Chronosphere.KillTeleporters", e.kill_teleporters);
+    e.affect_curtain = ini.Get_Bool(section, "Chronosphere.AffectsIronCurtain", e.affect_curtain);
+    e.affect_unwarpable = ini.Get_Bool(section, "Chronosphere.AffectsUnwarpable", e.affect_unwarpable);
+    e.affect_undeployable = ini.Get_Bool(section, "Chronosphere.AffectsUndeployable", e.affect_undeployable);
     char text[128];
+    if (ini.Get_String(section, "Chronosphere.BlastSrc", "", text, sizeof text) && text[0]) {
+        e.blast_src = strcmpi(text, "none") ? AnimTypeClass::Find_Or_Make(text) : nullptr;
+        e.blast_src_set = true;
+    }
+    if (ini.Get_String(section, "Chronosphere.BlastDest", "", text, sizeof text) && text[0]) {
+        e.blast_dest = strcmpi(text, "none") ? AnimTypeClass::Find_Or_Make(text) : nullptr;
+        e.blast_dest_set = true;
+    }
     if (ini.Get_String(section, "SW.AffectsTarget", "", text, sizeof text) && text[0]) e.targets = parse_targets(text);
     if (ini.Get_String(section, "SW.AffectsHouse", "", text, sizeof text) && text[0]) e.houses = parse_houses(text);
     if (ini.Get_String(section, "SW.Range", "", text, sizeof text) && text[0]) {
@@ -406,7 +433,38 @@ bool chrono_warp_affects(SuperClass const &warp, TechnoClass const *techno)
     if (!techno) return false;
     int const bit = techno->Fetch_RTTI() == RTTI_INFANTRY ? T_INFANTRY : techno->Fetch_RTTI() == RTTI_BUILDING ? T_BUILDING : T_UNIT;
     if (!(e.targets & bit)) return false;
-    return house_affected(e, warp.House, techno->House);
+    if (!house_affected(e, warp.House, techno->House)) return false;
+    TechnoTypeClass const *type = techno->Techno_Type_Class();
+    if (type && !type->Warpable && !e.affect_unwarpable) return false;
+    if (techno->IsIronCurtained() && !e.affect_curtain) return false;
+    return true;
+}
+
+// The game's foot loop: is this one killed (Chronosphere.KillOrganic / KillTeleporters) rather than moved?
+bool chrono_kill_organic(SuperClass const &warp, TechnoClass const *techno)
+{
+    SphereExt const &e = sphere_ext(source_of(warp.House));
+    TechnoTypeClass const *type = techno ? techno->Techno_Type_Class() : nullptr;
+    if (!type || !type->Organic || !e.kill_organic || techno->In_Air()) return false;
+    return !type->Teleporter || e.kill_teleporters;
+}
+
+// The game's foot loop: may an iron-curtained one be moved (Chronosphere.AffectsIronCurtain)?
+bool chrono_moves_curtained(SuperClass const &warp)
+{
+    return sphere_ext(source_of(warp.House)).affect_curtain;
+}
+
+// The warp's animations (Chronosphere.BlastSrc / BlastDest, SW.AnimationHeight; Antares SW_ChronoWarp::Activate).
+void chrono_blasts(SuperClass const &warp, Coord const &from, Coord const &to)
+{
+    SuperClass *source = source_of(warp.House);
+    SphereExt const &e = sphere_ext(source);
+    AnimTypeClass const *src = e.blast_src_set ? e.blast_src : Rule->ChronoBlast;
+    AnimTypeClass const *dest = e.blast_dest_set ? e.blast_dest : Rule->ChronoBlastDest;
+    int height = source ? super_anim_height(source->Class) : 0;
+    if (dest) new AnimClass(dest, to + Coord(0, 0, height));
+    if (src) new AnimClass(src, from + Coord(0, 0, height));
 }
 
 // SuperClass::Launch's ChronoWarp, after the game's own foot loop: SW_ChronoWarp::Activate for buildings.

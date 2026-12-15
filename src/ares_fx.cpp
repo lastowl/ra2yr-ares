@@ -198,19 +198,6 @@ WeaponTypeClass const *beam_weapon = nullptr;
 
 TiberiumFx const *tib(TiberiumClass const *t) { return t ? tiberiums.find(t) : nullptr; }
 
-// Antares TechnoExt idxSlot_Warp: the temporal weapon its firer uses on the target.
-WeaponTypeClass const *temporal_weapon(TechnoClass *owner, AbstractClass *target)
-{
-    if (!owner) return nullptr;
-    WeaponDataStruct const *data = owner->Get_Class_Weapon_Data(owner->What_Weapon_Should_I_Use(target));
-    if (data && data->Weapon && data->Weapon->WarheadPtr && data->Weapon->WarheadPtr->Temporal) return data->Weapon;
-    for (int i = 0; i < 2; ++i) {
-        data = owner->Get_Class_Weapon_Data(i);
-        if (data && data->Weapon && data->Weapon->WarheadPtr && data->Weapon->WarheadPtr->Temporal) return data->Weapon;
-    }
-    return nullptr;
-}
-
 AnimTypeClass const *anim_named(char const *name)
 {
     int index = AnimTypeClass::From_Name(name);

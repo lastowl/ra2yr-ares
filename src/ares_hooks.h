@@ -253,6 +253,10 @@ void curtain_detonate(WarheadTypeClass const *warhead, Coord const &coord, House
 void build_time_read_type(TechnoTypeClass const &type, CCINIClass &ini);
 void build_time_type_removed(AbstractTypeClass const *type);
 float build_multiple_factory(TechnoTypeClass const *type, float fallback);
+int build_speed(TechnoTypeClass const *type);
+bool build_wall_slowed(TechnoTypeClass const *type);
+int build_time(TechnoClass const *techno);
+float build_cost_mult(TechnoTypeClass const *type, float mult);
 // ares_occupants.cpp: UC.PassThrough / UC.DamageMultiplier.
 void occupants_read_type(TechnoTypeClass const &type, CCINIClass &ini);
 void occupants_type_removed(AbstractTypeClass const *type);
@@ -284,6 +288,22 @@ void spy_house_removed(HouseClass const *house);
 void spy_clear();
 bool spy_stolen_tech_met(HouseClass const *house, TechnoTypeClass const *type);
 bool spy_infiltrate(BuildingClass *building, HouseClass *enterer);
+bool spy_update_radar(BuildingClass *building);
+void spy_veterancy(TechnoClass *techno, int kind);
+bool spy_cameo_elite(TechnoTypeClass const *type);
+void spy_read_country(HouseTypeClass const &country, CCINIClass &ini);
+void spy_country_removed(HouseTypeClass const *country);
+// ares_degrade.cpp: Degrades=, Degrade.*, Message.SilosNeeded.
+void degrade_read_rules(CCINIClass &ini);
+void degrade_read_type(TechnoTypeClass const &type, CCINIClass &ini);
+void degrade_type_removed(AbstractTypeClass const *type);
+void degrade_read_country(HouseTypeClass const &country, CCINIClass &ini);
+void degrade_country_removed(HouseTypeClass const *country);
+void degrade_read_house(HouseClass *house, CCINIClass &ini, char const *section);
+void degrade_house_removed(HouseClass const *house);
+void degrade_clear();
+void house_degrade(HouseClass *house, CDTimerClass<FrameTimerClass> &timer);
+void house_silos_needed(HouseClass *house);
 // decls.h: append inside namespace ares in ares/src/ares_hooks.h (and add the forward declarations
 // `class AircraftClass; class UnitClass; class InfantryTypeClass;` at the top, next to the others).
 // Only for the syntax check: the real file is ares_hooks.h.
@@ -320,6 +340,29 @@ void ion_blast_removed(IonBlastClass const *blast);
 void convert_read_type(TechnoTypeClass const &type, CCINIClass &ini);
 void convert_type_removed(AbstractTypeClass const *type);
 bool convert_techno(TechnoClass *techno, TechnoTypeClass const *to);
+bool convert_to_named(TechnoClass *techno, char const *name, char const *key);
+void promote_extra(TechnoClass *techno);
+// ares_carryall.cpp
+void carryall_read_type(TechnoTypeClass const &type, CCINIClass &ini);
+void carryall_type_removed(AbstractTypeClass const *type);
+bool carryall_can_lift(TechnoClass const *carryall, ObjectClass const *object);
+bool buildings_negative_met(HouseClass const *house, TechnoTypeClass const *type);
+// ares_rulesmisc.cpp
+void rulesmisc_read_rules(CCINIClass &ini);
+bool debug_keys_enabled();
+bool auto_repel(TechnoClass const *techno, TechnoClass const *target);
+// ares_swai.cpp: EVA.SelectTarget, SW.AlwaysGranted, SW.AnimationVisibility, Money.Drain*.
+void super_select_target_eva(SuperClass *super);
+bool super_always_granted(SuperWeaponTypeClass const *type);
+bool super_anim_visible(SuperWeaponTypeClass const *type, HouseClass const *firer);
+bool super_drain_money(SuperClass *super, int time_left);
+int super_anim_height(SuperWeaponTypeClass const *type);
+// ares_chronosphere.cpp: Chronosphere.KillOrganic / KillTeleporters / AffectsIronCurtain / BlastSrc / BlastDest.
+bool chrono_kill_organic(SuperClass const &warp, TechnoClass const *techno);
+bool chrono_moves_curtained(SuperClass const &warp);
+void chrono_blasts(SuperClass const &warp, Coord const &from, Coord const &to);
+WeaponTypeClass const *temporal_weapon(TechnoClass *owner, AbstractClass *target);   // ares_weapons.cpp
+bool temporal_abduct(TechnoClass *owner, TechnoClass *target);   // ares_abduct.cpp: Abductor.Temporal
 void convert_deploy(TechnoClass *unit);
 void convert_amphibious(TechnoClass *techno);
 // ares_attach.cpp: the old type's own effect goes when a techno changes type (dispatch.txt).
@@ -618,6 +661,9 @@ void payload_techno_removed(TechnoClass const *techno);
 void payload_after_load();
 bool kill_experience(TechnoClass *victim, TechnoClass *killer, int points);
 int self_heal_frames(TechnoClass const *techno);
+void self_heal_combat(TechnoClass *techno);
+int self_heal_amount(TechnoClass const *techno);
+int self_heal_step(TechnoClass const *techno);
 bool drain_local(HouseClass *house, BuildingClass *building);
 int airstrike_attack_voice(AirstrikeClass const *strike);
 // Prism forwarding (ares_prism.cpp): [BuildingType] PrismForwarding and PrismForwarding.*.

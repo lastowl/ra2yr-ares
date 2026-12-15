@@ -21,9 +21,19 @@
 //                                   selects it (the building's SpiedBy bit, the game's own drawing)
 //   [TechnoType] Prerequisite.StolenTechs=a,b,...: buildable only once the house holds all those bits.
 //   Mental Omega: 68 buildings with SpyEffect.Custom, one Prerequisite.StolenTechs (STARDUSTB: 4).
-// Not ported: SpyEffect.RevealRadar/.KeepRadar, .NavalVeterancy/.AircraftVeterancy/.BuildingVeterancy,
-// .SuperWeapon/.SuperWeaponPermanent, .SabotageDelay (Mental Omega sets none). A house's stolen bits are
-// kept in a saved game (spy_save/spy_load, ares_save.cpp).
+//     SpyEffect.NavalVeterancy / .AircraftVeterancy / .BuildingVeterancy: the spy's house builds veteran
+//                                   ships (Naval=yes vehicles), aircraft, buildings (Trainable= ones)
+//     SpyEffect.SuperWeapon         the spy's house is given that superweapon, a one-time shot unless
+//                                   SpyEffect.SuperWeaponPermanent=yes (then it cannot be put on hold)
+//     SpyEffect.SabotageDelay       the building is armed as with a C4 charge (frames; negative: C4Delay)
+//     SpyEffect.RevealRadar         the spy's player sees what the owner sees (on a Radar=yes building: the
+//                                   game's RadarSpied bits, made again from each such building), for as
+//                                   long as the building stands, or for good with SpyEffect.KeepRadar=yes
+//                                   (Antares BuildingExt::UpdateDisplayTo, hooks 0x44F7A0, 0x44161C,
+//                                   0x448312, 0x448D95)
+//   [Country] VeteranBuildings=: the country's buildings that start veteran (Antares BuildingClass_Init_Academy).
+// A house's stolen bits, its stolen veterancy and its kept radar reveal are kept in a saved game
+// (spy_save/spy_load, ares_save.cpp).
 #include "always.h"
 #include "ccini.h"
 #include "globals.h"
@@ -36,6 +46,10 @@
 #include "suprtype.h"
 #include "techtype.h"
 #include "vox.h"
+#include "_rules.h"
+#include "rules.h"
+#include "_map.h"
+#include "techno.h"
 #include "ext_map.h"
 #include <stdarg.h>
 #include <stdio.h>
@@ -57,6 +71,10 @@ struct SpyType {
     bool infantry_veterancy = false;
     bool vehicle_veterancy = false;
     bool undo_reverse = false;
+    bool naval_veterancy = false, aircraft_veterancy = false, building_veterancy = false;
+    bool reveal_radar = false, keep_radar = false, super_permanent = false;
+    char super_weapon[32] = "";   // SpyEffect.SuperWeapon, found by name when used
+    int sabotage = 0;             // SpyEffect.SabotageDelay
     int power_outage = 0;
     int stolen_money = 0;
     float stolen_money_part = 0.0f;
@@ -66,10 +84,17 @@ struct SpyType {
     {
         return custom || reveal_production || reset_supers || reset_radar || unit_veterancy || infantry_veterancy ||
                vehicle_veterancy || undo_reverse || power_outage || stolen_money || stolen_money_part > 0.0f ||
-               stolen_tech || required_tech;
+               stolen_tech || required_tech || naval_veterancy || aircraft_veterancy || building_veterancy ||
+               reveal_radar || keep_radar || super_weapon[0] || sabotage;
     }
 };
-struct Stolen { unsigned bits = 0; };
+struct Stolen {
+    unsigned bits = 0;
+    bool naval = false, aircraft = false, building = false;   // SpyEffect.<kind>Veterancy taken
+    unsigned radar_kept = 0;       // SpyEffect.KeepRadar: houses (by country bit) that keep the reveal
+};
+struct CountryVet { int count = 0; BuildingTypeClass const *types[64]; };
+ExtMap<HouseTypeClass, CountryVet> countries;
 ExtMap<AbstractTypeClass, SpyType> types;
 ExtMap<HouseClass, Stolen> houses;
 
@@ -146,6 +171,17 @@ void spy_read_type(TechnoTypeClass const &type, CCINIClass &ini)
         s.stolen_money_part = (float)ini.Get_Float(section, "SpyEffect.StolenMoneyPercentage", s.stolen_money_part);
         if (ini.Get_String(section, "SpyEffect.StolenTechIndex", "", text, sizeof text))
             s.stolen_tech = read_bits(text, section, "SpyEffect.StolenTechIndex");
+        s.naval_veterancy = ini.Get_Bool(section, "SpyEffect.NavalVeterancy", s.naval_veterancy);
+        s.aircraft_veterancy = ini.Get_Bool(section, "SpyEffect.AircraftVeterancy", s.aircraft_veterancy);
+        s.building_veterancy = ini.Get_Bool(section, "SpyEffect.BuildingVeterancy", s.building_veterancy);
+        s.reveal_radar = ini.Get_Bool(section, "SpyEffect.RevealRadar", s.reveal_radar);
+        s.keep_radar = ini.Get_Bool(section, "SpyEffect.KeepRadar", s.keep_radar);
+        s.super_permanent = ini.Get_Bool(section, "SpyEffect.SuperWeaponPermanent", s.super_permanent);
+        s.sabotage = ini.Get_Int(section, "SpyEffect.SabotageDelay", s.sabotage);
+        if (ini.Get_String(section, "SpyEffect.SuperWeapon", "", text, sizeof text)) {
+            if (!strcasecmp(text, "none") || !strcasecmp(text, "<none>")) s.super_weapon[0] = 0;
+            else { strncpy(s.super_weapon, text, sizeof s.super_weapon - 1); s.super_weapon[sizeof s.super_weapon - 1] = 0; }
+        }
     }
     if (s.any()) *types.find_or_make(&type) = s;
     else types.remove(&type);
@@ -154,8 +190,8 @@ void spy_read_type(TechnoTypeClass const &type, CCINIClass &ini)
 void spy_type_removed(AbstractTypeClass const *type) { types.remove(type); }
 
 // HouseClass's destructor, and after a load: the house's stolen bits go with it.
-void spy_house_removed(HouseClass const *house) { houses.remove(house); }
-void spy_clear() { houses.clear(); }
+void spy_house_removed(HouseClass const *house) { houses.remove(house); degrade_house_removed(house); }
+void spy_clear() { houses.clear(); degrade_clear(); }
 
 // The saved game's stolen technologies (ares_save.cpp; Antares HouseExt StolenTech).
 int spy_save(SaveOut &out)
@@ -163,7 +199,14 @@ int spy_save(SaveOut &out)
     int entries = 0;
     houses.each([&](HouseClass const *, Stolen *) { ++entries; });
     out.i32(entries);
-    houses.each([&](HouseClass const *house, Stolen *stolen) { out.house(house); out.u32(stolen->bits); });
+    houses.each([&](HouseClass const *house, Stolen *stolen) {
+        out.house(house);
+        out.u32(stolen->bits);
+        out.flag(stolen->naval);
+        out.flag(stolen->aircraft);
+        out.flag(stolen->building);
+        out.u32(stolen->radar_kept);
+    });
     return entries;
 }
 
@@ -173,8 +216,16 @@ int spy_load(SaveIn &in)
     for (int i = 0; i < entries && in.ok; ++i) {
         HouseClass *house = in.house();
         unsigned bits = in.u32();
+        Stolen more;
+        if (in.version >= 2) {
+            more.naval = in.flag();
+            more.aircraft = in.flag();
+            more.building = in.flag();
+            more.radar_kept = in.u32();
+        }
         if (!house || !in.ok) continue;
-        houses.find_or_make(house)->bits = bits;
+        more.bits = bits;
+        *houses.find_or_make(house) = more;
         house->IsRecalcNeeded = true;
         ++restored;
     }
@@ -267,6 +318,36 @@ bool spy_infiltrate(BuildingClass *building, HouseClass *enterer)
         }
     }
 
+    if (t->super_weapon[0]) {
+        int index = -1;
+        for (int i = 0; i < SuperWeaponTypes.Count(); ++i)
+            if (SuperWeaponTypes[i] && !strcasecmp(SuperWeaponTypes[i]->Name(), t->super_weapon)) { index = i; break; }
+        SuperClass *super = index >= 0 && index < enterer->SuperWeapon.Count() ? enterer->SuperWeapon[index] : NULL;
+        if (super) {
+            bool permanent = t->super_permanent;
+            bool on_hold = super->Class->IsPowered && enterer->Power_Fraction() < 1.0;
+            if (super->Grant(!permanent, enterer == PlayerPtr, on_hold)) {
+                if (permanent) super->NeedsBuilding = false;
+                if (enterer == PlayerPtr) {
+                    Map.Add(RTTI_SPECIAL, index);
+                    Map.Flag_To_Redraw(GS_REDRAW_ALL);
+                }
+                if (eva_owner || eva_enterer) VoxClass::Play("EVA_BuildingInfiltrated");
+                applied = true;
+                say("%s in %s's %s: superweapon %s given%s", who, whose, name, t->super_weapon, permanent ? " for good" : "");
+            }
+        }
+    }
+
+    if (int sabotage = t->sabotage) {
+        if (sabotage < 0) sabotage = (int)(Rule->C4Delay * 900.0);
+        if (sabotage >= 0) {
+            building->IsGoingToBlow = true;
+            building->CountDown = sabotage;
+            say("%s in %s's %s: sabotaged, %d frames", who, whose, name, sabotage);
+        }
+    }
+
     int bounty = 0;
     int available = (int)owner->Available_Money();
     if (t->stolen_money > 0) bounty = t->stolen_money;
@@ -299,6 +380,13 @@ bool spy_infiltrate(BuildingClass *building, HouseClass *enterer)
         enterer->WarFactoryInfiltrated = true;
         promoted = true;
     }
+    if (t->naval_veterancy || t->aircraft_veterancy || t->building_veterancy) {
+        Stolen &h = *houses.find_or_make(enterer);
+        h.naval = h.naval || t->naval_veterancy;
+        h.aircraft = h.aircraft || t->aircraft_veterancy;
+        h.building = h.building || t->building_veterancy;
+        promoted = true;
+    }
     if (promoted) {
         enterer->IsRecalcNeeded = true;
         if (enterer->Is_Player_Control()) DAT_00884B8E = true;
@@ -319,7 +407,93 @@ bool spy_infiltrate(BuildingClass *building, HouseClass *enterer)
         say("%s in %s's %s: production shown", who, whose, name);
     }
 
+    if (t->reveal_radar && enterer->Class) {
+        unsigned bit = 1u << enterer->Class->House;
+        if (t->keep_radar) houses.find_or_make(owner)->radar_kept |= bit;
+        building->SpiedBy |= bit;
+        spy_update_radar(building);
+        if (eva_owner || eva_enterer) VoxClass::Play("EVA_BuildingInfiltrated");
+        Map.Complete_Radar_Refresh();
+        Map.Flag_To_Redraw(GS_REDRAW_ALL);
+        applied = true;
+        say("%s in %s's %s: radar revealed%s", who, whose, name, t->keep_radar ? " for good" : "");
+    }
+
     if (applied) building->Mark(MARK_CHANGE);
     return true;
 }
+
+// BuildingClass::Update_Radar_Spied (Antares BuildingExt::UpdateDisplayTo, 0x44F7A0): on a Radar= building,
+// the owner's RadarSpied is made again from the kept reveals and the SpiedBy bits of its standing buildings
+// with SpyEffect.RevealRadar=yes. True if done (the game's own is then skipped).
+bool spy_update_radar(BuildingClass *building)
+{
+    if (!building || !building->Class) return true;
+    if (!building->Class->IsRadar) return true;
+    HouseClass *house = building->House;
+    if (!house) return true;
+    Stolen const *h = houses.find(house);
+    house->RadarSpied = h ? h->radar_kept : 0;
+    for (int i = 0; i < house->Buildings.Count(); ++i) {
+        BuildingClass const *b = house->Buildings[i];
+        if (!b || b->IsInLimbo || !b->Class) continue;
+        SpyType const *t = types.find(b->Class);
+        if (t && t->reveal_radar) house->RadarSpied |= b->SpiedBy;
+    }
+    Map.Flag_To_Redraw(GS_REDRAW_ALL);
+    return true;
+}
+
+// The units' initialisation (Antares *_Init_Academy): SpyEffect.NavalVeterancy / AircraftVeterancy /
+// BuildingVeterancy and the country's VeteranBuildings=. kind: 0 infantry, 1 vehicle, 2 aircraft, 3 building.
+void spy_veterancy(TechnoClass *techno, int kind)
+{
+    if (!techno || !techno->House) return;
+    TechnoTypeClass const *type = techno->Techno_Type_Class();
+    if (!type) return;
+    HouseClass const *house = techno->House;
+    Stolen const *h = houses.find(house);
+    bool vet = false;
+    if (kind == 1 && h && h->naval && type->IsTrainable && type->Naval) vet = true;
+    if (kind == 2 && h && h->aircraft && type->IsTrainable) vet = true;
+    if (kind == 3) {
+        if (h && h->building && type->IsTrainable) vet = true;
+        CountryVet const *c = house->Class ? countries.find(house->Class) : NULL;
+        if (c) for (int i = 0; i < c->count; ++i) if (c->types[i] == type) vet = true;
+    }
+    if (vet && techno->Veterancy.Is_Rookie()) techno->Veterancy.Set_Veteran(true);
+}
+
+// TechnoTypeExt::CameoIsElite's Ares parts for the player: true if the type will start veteran.
+bool spy_cameo_elite(TechnoTypeClass const *type)
+{
+    if (!PlayerPtr || !type) return false;
+    Stolen const *h = houses.find(PlayerPtr);
+    switch (type->Fetch_RTTI()) {
+    case RTTI_UNITTYPE: return h && h->naval && type->IsTrainable && type->Naval;
+    case RTTI_AIRCRAFTTYPE: return h && h->aircraft && type->IsTrainable;
+    case RTTI_BUILDINGTYPE:
+        if (type->UndeploysInto) return h && h->naval && type->IsTrainable && type->Naval;
+        if (h && h->building && type->IsTrainable) return true;
+        if (CountryVet const *c = PlayerPtr->Class ? countries.find(PlayerPtr->Class) : NULL)
+            for (int i = 0; i < c->count; ++i) if (c->types[i] == type) return true;
+        return false;
+    default: return false;
+    }
+}
+
+// HouseTypeClass::Read_INI: VeteranBuildings= (Antares HouseTypeExt).
+void spy_read_country(HouseTypeClass const &country, CCINIClass &ini)
+{
+    degrade_read_country(country, ini);
+    char const *section = ((AbstractTypeClass const &)country).Name();
+    char text[512];
+    if (!ini.Get_String(section, "VeteranBuildings", "", text, sizeof text)) return;
+    CountryVet &c = *countries.find_or_make(&country);
+    c.count = 0;
+    for (char *cur = strtok(text, ", \t"); cur && c.count < 64; cur = strtok(NULL, ", \t"))
+        if (BuildingTypeClass const *b = BuildingTypeClass::Find_Or_Make(cur)) c.types[c.count++] = b;
+}
+
+void spy_country_removed(HouseTypeClass const *country) { countries.remove(country); degrade_country_removed(country); }
 }  // namespace ares

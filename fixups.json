@@ -7158,6 +7158,198 @@
    "old": "\tWeapons.Delete(this);\n",
    "new": "\tares::rtechno_weapon_removed(this);\n\tWeapons.Delete(this);\n",
    "why": "A deleted weapon type's ares_rtechno.cpp data dropped with it (by pointer)."
+  },
+  {
+   "file": "src/techno.cpp",
+   "old": "int TechnoClass::Time_To_Build(void) const\n{\n",
+   "new": "int TechnoClass::Time_To_Build(void) const\n{\n\tif (ares::enabled) return ares::build_time(this);\n",
+   "why": "Antares TechnoClass_GetBuildTime (0x6F47A0): BuildTime.LowPowerPenalty/MinLowPower/MaxLowPower/MultipleFactory per type, and a wall with BuildTime.Speed= not slowed by WallBuildSpeedCoefficient (ares_buildtime.cpp)."
+  },
+  {
+   "file": "src/techtype.cpp",
+   "old": "int TechnoTypeClass::Time_To_Build(void) const\n{\n",
+   "new": "int TechnoTypeClass::Time_To_Build(void) const\n{\n\tif (ares::enabled) return ares::build_speed(this);\n",
+   "why": "Antares TechnoTypeClass_GetBuildSpeed (0x711EE0): BuildTime.Speed= and BuildTime.Cost= over [General] BuildSpeed= and Cost= (ares_buildtime.cpp)."
+  },
+  {
+   "file": "src/techtype.cpp",
+   "old": "\t\tfloat b = house->FUN_0050BEB0(this);\n\t\treturn(Raw_Cost() * b * a);",
+   "new": "\t\tfloat b = house->FUN_0050BEB0(this);\n\t\tif (ares::enabled) b = ares::build_cost_mult(this, b);\n\t\treturn(Raw_Cost() * b * a);",
+   "why": "Antares HouseClass_GetCostMult (0x50BEB0): FactoryPlant.Multiplier= scales the factory plants' cost bonus for the type (ares_buildtime.cpp)."
+  },
+  {
+   "file": "src/techtype.cpp",
+   "old": "\t\tfloat b = house->FUN_0050BEB0(this);\n\t\tif (Soylent != 0) {",
+   "new": "\t\tfloat b = house->FUN_0050BEB0(this);\n\t\tif (ares::enabled) b = ares::build_cost_mult(this, b);\n\t\tif (Soylent != 0) {",
+   "why": "Antares HouseClass_GetCostMult (0x50BEB0), in the refund: FactoryPlant.Multiplier= (ares_buildtime.cpp)."
+  },
+  {
+   "file": "src/sidebar.cpp",
+   "old": "\t\t\t\t\t\t\t\t\tif (tech->Fetch_RTTI() == RTTI_BUILDINGTYPE\n\t\t\t\t\t\t\t\t\t\t&& ((BuildingTypeClass const *)tech)->IsWall) {",
+   "new": "\t\t\t\t\t\t\t\t\tif (ares::enabled ? ares::build_wall_slowed(tech) : (tech->Fetch_RTTI() == RTTI_BUILDINGTYPE\n\t\t\t\t\t\t\t\t\t\t&& ((BuildingTypeClass const *)tech)->IsWall)) {",
+   "why": "Antares SelectClass_ProcessInput_BuildTime (0x6AB8BB): the sidebar's money estimate for a wall with BuildTime.Speed= set leaves out WallBuildSpeedCoefficient (ares_buildtime.cpp)."
+  },
+  {
+   "file": "src/building.cpp",
+   "old": "void BuildingClass::Update_Radar_Spied(void)\n{\n",
+   "new": "void BuildingClass::Update_Radar_Spied(void)\n{\n\tif (ares::enabled && ares::spy_update_radar(this)) return;\n",
+   "why": "Antares BuildingClass_UpdateDisplayTo (0x44F7A0, BuildingExt::UpdateDisplayTo): a radar's owner's RadarSpied made from SpyEffect.RevealRadar buildings and SpyEffect.KeepRadar reveals (ares_spy.cpp)."
+  },
+  {
+   "file": "src/infantry.cpp",
+   "old": "\t\tif (ares::enabled) ares::academy_apply(this, 0);\n",
+   "new": "\t\tif (ares::enabled) { ares::spy_veterancy(this, 0); ares::academy_apply(this, 0); }\n",
+   "why": "Antares InfantryClass_Init_Academy (0x517D51): the spy's veterancy effects before the academy (ares_spy.cpp)."
+  },
+  {
+   "file": "src/unit.cpp",
+   "old": "\t\tif (ares::enabled) ares::academy_apply(this, 1);\n",
+   "new": "\t\tif (ares::enabled) { ares::spy_veterancy(this, 1); ares::academy_apply(this, 1); }\n",
+   "why": "Antares UnitClass_Init_Academy (0x74689B): SpyEffect.NavalVeterancy (ares_spy.cpp)."
+  },
+  {
+   "file": "src/aircraft.cpp",
+   "old": "\t\tif (ares::enabled) ares::academy_apply(this, 2);\n",
+   "new": "\t\tif (ares::enabled) { ares::spy_veterancy(this, 2); ares::academy_apply(this, 2); }\n",
+   "why": "Antares AircraftClass_Init_Academy (0x413FD2): SpyEffect.AircraftVeterancy (ares_spy.cpp)."
+  },
+  {
+   "file": "src/building.cpp",
+   "old": "\t\tif (ares::enabled) ares::academy_apply(this, 3);\n",
+   "new": "\t\tif (ares::enabled) { ares::spy_veterancy(this, 3); ares::academy_apply(this, 3); }\n",
+   "why": "Antares BuildingClass_Init_Academy (0x442D1B): the country's VeteranBuildings= and SpyEffect.BuildingVeterancy (ares_spy.cpp)."
+  },
+  {
+   "file": "src/houstype.cpp",
+   "old": "\t\tif (ares::enabled) ares::keys_read_country(*this, ini);\n",
+   "new": "\t\tif (ares::enabled) { ares::keys_read_country(*this, ini); ares::spy_read_country(*this, ini); }\n",
+   "why": "Antares HouseTypeExt LoadFromINIFile: VeteranBuildings= (ares_spy.cpp)."
+  },
+  {
+   "file": "src/rules.cpp",
+   "old": "\tif (ares::enabled) ares::cursor_read_rules(ini);\n",
+   "new": "\tif (ares::enabled) ares::cursor_read_rules(ini);\n\tif (ares::enabled) ares::degrade_read_rules(ini);\n",
+   "why": "Antares RulesExt: [General] Degrade.Enabled/Percentage/AmountNormal/AmountConsumer and Message.SilosNeeded (ares_degrade.cpp)."
+  },
+  {
+   "file": "src/house.cpp",
+   "old": "\tif (PlayerPtr == this) {\n\t\tif (!CurBuildings && Map.IsSellMode)",
+   "new": "\tif (ares::enabled) ares::house_degrade(this, DamageTime);\n\tif (PlayerPtr == this) {\n\t\tif (!CurBuildings && Map.IsSellMode)",
+   "why": "Antares HouseClass_Update_DamageDelay (0x4F8B08): Degrades= houses' buildings damaged on low power every DamageDelay (ares_degrade.cpp)."
+  },
+  {
+   "file": "src/house.cpp",
+   "old": "\t\t\t\tif (capacity - (int)Tiberium.Get_Total_Amount() < 30 && capacity > 50) {\n",
+   "new": "\t\t\t\tif (capacity - (int)Tiberium.Get_Total_Amount() < 30 && capacity > 50) {\n\t\t\t\t\tif (ares::enabled) ares::house_silos_needed(this);\n",
+   "why": "Antares HouseClass_Update_SilosNeededEVA (0x4F8C23): EVA_SilosNeeded and [General] Message.SilosNeeded (ares_degrade.cpp)."
+  },
+  {
+   "file": "src/house.cpp",
+   "old": "\tBase.Read_INI((CCINIClass &)ini, name);\n\tBase.House = this;\n}",
+   "new": "\tBase.Read_INI((CCINIClass &)ini, name);\n\tBase.House = this;\n\tif (ares::enabled) ares::degrade_read_house(this, (CCINIClass &)ini, name);\n}",
+   "why": "Antares HouseClass_InitFromINI (0x50114D): a map house's Degrades= (ares_degrade.cpp)."
+  },
+  {
+   "file": "src/techno.cpp",
+   "old": "bool TechnoClass::Should_Self_Heal_Now(void) const\n{\n",
+   "new": "bool TechnoClass::Should_Self_Heal_Now(void) const\n{\n\tif (ares::enabled) return ares::self_heal_amount(this) > 0;\n",
+   "why": "Antares TechnoClass_ShouldSelfHealOneStep (0x70BE80): SelfHealing.Rate/Amount/Max/CombatDelay (ares_techno2.cpp)."
+  },
+  {
+   "file": "src/techno.cpp",
+   "old": "\tif (Should_Self_Heal_Now()) {\n\t\tStrength++;\n",
+   "new": "\tint ares_heal = ares::enabled ? ares::self_heal_step(this) : (Should_Self_Heal_Now() ? 1 : 0);\n\tif (ares_heal > 0) {\n\t\tStrength += ares_heal;\n",
+   "why": "Antares TechnoClass_Update_SelfHeal (0x6FA743): SelfHealing.Amount points a step, none while crashing or sinking (ares_techno2.cpp)."
+  },
+  {
+   "file": "src/techno.cpp",
+   "old": "\tif (ares::enabled && result != RESULT_DESTROYED && result != RESULT_ALREADY_DESTROYED && ares::warhead_effects_apply(",
+   "new": "\tif (ares::enabled && result != RESULT_NONE && ares_damaging) ares::self_heal_combat(this);\n\tif (ares::enabled && result != RESULT_DESTROYED && result != RESULT_ALREADY_DESTROYED && ares::warhead_effects_apply(",
+   "why": "Antares TechnoClass_ReceiveDamage (Hooks.Damage.cpp): damage that landed starts SelfHealing.CombatDelay (ares_techno2.cpp)."
+  },
+  {
+   "file": "src/techno.cpp",
+   "old": "\t\tif (ares::enabled && CurrentRanking != -1 && Veterancy.Remaining_Levels() == 1) ares::veteran_flash(this);\n",
+   "new": "\t\tif (ares::enabled && CurrentRanking != -1 && Veterancy.Remaining_Levels() == 1) ares::veteran_flash(this);\n\t\tif (ares::enabled && CurrentRanking != -1) ares::promote_extra(this);\n",
+   "why": "Antares TechnoClass_Update_Veterancy (0x6FA054, HandlePromotion): Promote.EliteFlash, Promote.IncludePassengers, Promote.VeteranType/EliteType with .VeteranExperience/.EliteExperience (ares_promote.cpp)."
+  },
+  {
+   "file": "src/aircraft.cpp",
+   "old": "\t\t\t\t\tif (!Cargo.Is_Something_Attached() && target->RTTI == RTTI_UNIT) {\n\t\t\t\t\t\taction = ACTION_TOTE;",
+   "new": "\t\t\t\t\tif (!Cargo.Is_Something_Attached() && target->RTTI == RTTI_UNIT && (!ares::enabled || ares::carryall_can_lift(this, target))) {\n\t\t\t\t\t\taction = ACTION_TOTE;",
+   "why": "Antares AircraftClass_GetActionOnObject_CanTote (0x417D75): Carryall.Allowed / Carryall.SizeLimit (ares_carryall.cpp)."
+  },
+  {
+   "file": "src/aircraft.cpp",
+   "old": "\t\t\t\tif (unit != NULL && unit == FUN_0065AD30(0)) {\n\t\t\t\t\tDebugString(\"Do_MISSION_MOVE_Carryall - LAND - Got Cell_Unit\\n\");",
+   "new": "\t\t\t\tif (unit != NULL && unit == FUN_0065AD30(0) && (!ares::enabled || ares::carryall_can_lift(this, unit))) {\n\t\t\t\t\tDebugString(\"Do_MISSION_MOVE_Carryall - LAND - Got Cell_Unit\\n\");",
+   "why": "Antares AircraftClass_Mi_MoveCarryall_CanTote (0x416E37): a unit it may not lift is not picked up (ares_carryall.cpp)."
+  },
+  {
+   "file": "src/house.cpp",
+   "old": "\t\tif (ares::enabled && !ares::buildings_theater_allowed(ttype)) return(0);\n",
+   "new": "\t\tif (ares::enabled && !ares::buildings_theater_allowed(ttype)) return(0);\n\t\tif (ares::enabled && !ares::buildings_negative_met(this, ttype)) return(0);\n",
+   "why": "Antares HouseExt::RequirementsMet: Prerequisite.Negative= forbids the type while the house owns any of it (ares_buildings.cpp)."
+  },
+  {
+   "file": "src/techno.cpp",
+   "old": "\tif (ares::enabled && ares::civilian_enemy(tclass)) goto ares_civilian_enemy;\n",
+   "new": "\tif (ares::enabled && (ares::civilian_enemy(tclass) || ares::auto_repel(this, object))) goto ares_civilian_enemy;\n",
+   "why": "Antares TechnoClass_CanAutoTargetObject_CivilianEnemy (0x6F826E): [CombatDamage] AutoRepel= / PlayerAutoRepel= (ares_rulesmisc.cpp)."
+  },
+  {
+   "file": "src/sidebar.cpp",
+   "old": "\t\t\t\t\t\tVoxClass::Play(\"EVA_SelectTarget\", -1, -1);\n",
+   "new": "\t\t\t\t\t\tif (ares::enabled) ares::super_select_target_eva(super); else VoxClass::Play(\"EVA_SelectTarget\", -1, -1);\n",
+   "why": "Antares SidebarClass_ProcessCameoClick_SelectTarget (0x6AAF9D): EVA.SelectTarget (ares_swai.cpp)."
+  },
+  {
+   "file": "src/super.cpp",
+   "old": "\t\t\tif (Control == 0) {\n",
+   "new": "\t\t\tif (Control == 0 || (ares::enabled && !ares::super_drain_money(this, Control.Value()))) {\n",
+   "why": "Antares SuperClass_Update_DrainMoney (0x6CBD6B): Money.DrainAmount / Money.DrainDelay; out of money ends the drain (ares_swai.cpp)."
+  },
+  {
+   "file": "src/house.cpp",
+   "old": "\t\t\t\tif (ares::enabled && present && !ares::super_available(this, s)) present = false;\n",
+   "new": "\t\t\t\tif (ares::enabled && !present && !IsDefeated && ares::super_always_granted(SuperWeapon[s]->Class)) present = enabled = true;\n\t\t\t\tif (ares::enabled && present && !ares::super_available(this, s)) present = false;\n",
+   "why": "Antares GetSuperWeaponStatuses: SW.AlwaysGranted needs no building (ares_swai.cpp)."
+  },
+  {
+   "file": "src/house.cpp",
+   "old": "\t\t\t\tif (ares::enabled && found && !ares::super_available(this, s)) found = false;\n",
+   "new": "\t\t\t\tif (ares::enabled && !found && ares::super_always_granted(SuperWeapon[s]->Class)) found = true;\n\t\t\t\tif (ares::enabled && found && !ares::super_available(this, s)) found = false;\n",
+   "why": "Antares GetSuperWeaponStatuses: SW.AlwaysGranted needs no building (ares_swai.cpp)."
+  },
+  {
+   "file": "src/super.cpp",
+   "old": "\tif (anim != NULL) {\n\t\tAnimation = anim;\n",
+   "new": "\tif (anim != NULL) {\n\t\tif (ares::enabled && !ares::super_anim_visible(Class, House)) anim->Invisible = true;\n\t\tAnimation = anim;\n",
+   "why": "Antares SWTypeExt::CreateChronoAnim: SW.AnimationVisibility (ares_swai.cpp)."
+  },
+  {
+   "file": "src/super.cpp",
+   "old": "\t\t\tnew AnimClass(Rule->ChronoBlastDest, to + Coord(0, 0, 5), 0, 1, (ShapeFlags_Type)0x600, 0, false);\n\t\t\tnew AnimClass(Rule->ChronoBlast, from + Coord(0, 0, 5), 0, 1, (ShapeFlags_Type)0x600, 0, false);\n",
+   "new": "\t\t\tif (ares::enabled) ares::chrono_blasts(*this, from, to); else {\n\t\t\tnew AnimClass(Rule->ChronoBlastDest, to + Coord(0, 0, 5), 0, 1, (ShapeFlags_Type)0x600, 0, false);\n\t\t\tnew AnimClass(Rule->ChronoBlast, from + Coord(0, 0, 5), 0, 1, (ShapeFlags_Type)0x600, 0, false);\n\t\t\t}\n",
+   "why": "Antares SW_ChronoWarp::Activate: Chronosphere.BlastSrc / Chronosphere.BlastDest (ares_chronosphere.cpp)."
+  },
+  {
+   "file": "src/super.cpp",
+   "old": "\t\t\t\t\tif (foot->Techno_Type_Class()->Organic && !foot->Techno_Type_Class()->Teleporter && !foot->In_Air()) {\n",
+   "new": "\t\t\t\t\tif (ares::enabled ? ares::chrono_kill_organic(*this, foot) : (foot->Techno_Type_Class()->Organic && !foot->Techno_Type_Class()->Teleporter && !foot->In_Air())) {\n",
+   "why": "Antares SW_ChronoWarp::Activate: Chronosphere.KillOrganic / Chronosphere.KillTeleporters (ares_chronosphere.cpp)."
+  },
+  {
+   "file": "src/super.cpp",
+   "old": "\t\t\t\t\t} else if (!foot->IsIronCurtained() && !foot->IsImmobilized",
+   "new": "\t\t\t\t\t} else if ((!foot->IsIronCurtained() || (ares::enabled && ares::chrono_moves_curtained(*this))) && !foot->IsImmobilized",
+   "why": "Antares SW_ChronoWarp::Activate: Chronosphere.AffectsIronCurtain (ares_chronosphere.cpp)."
+  },
+  {
+   "file": "src/temporal.cpp",
+   "old": "\t\t} else {\n\t\t\tif (Target->BunkerLinkedItem != NULL) {\n\t\t\t\tAs_Building(Target->BunkerLinkedItem)->ClearBunker();\n",
+   "new": "\t\t} else {\n\t\t\tif (ares::enabled && ares::temporal_abduct(Owner, Target)) { FUN_0071ADB0(); return; }\n\t\t\tif (Target->BunkerLinkedItem != NULL) {\n\t\t\t\tAs_Building(Target->BunkerLinkedItem)->ClearBunker();\n",
+   "why": "Antares TemporalClass_Update_Abductor (0x71AAAC): Abductor.Temporal takes the erased target in (ares_abduct.cpp)."
   }
  ]
 }

@@ -31,10 +31,15 @@
 //   per-type effects (super_range, super_techno_affected). SW.TimerVisibility= (all): whose countdown the
 //   player sees by the superweapon owner's relation to the player (Antares TacticalClass_Draw_TimerVisibility
 //   0x6D49D1, SWTypeExt::IsTimerVisible; Mental Omega's campaign maps EHEAD, FREMNANT, SMELT).
+//   EVA.Impatient= (clicking a cameo that is not ready; none by default), EVA.InsufficientFunds= and
+//   Message.InsufficientFunds= (clicking one the player cannot pay for, or a drain that runs out of money),
+//   EVA.SelectTarget= (picking the target); Money.DrainAmount= every Money.DrainDelay= frames while a
+//   charge-drain superweapon drains (paid or, if negative, charged; out of money: it stops, Antares
+//   SuperClass_Update_DrainMoney 0x6CBD6B); SW.AlwaysGranted=yes: the house has it without a building
+//   (Antares GetSuperWeaponStatuses); SW.AnimationVisibility= (all; a Chronosphere's: team): who sees its
+//   SW.Animation.
 // Not ported: SW.AITargeting.Preference's use by the per-type code beyond the AI, SW.VirtualCharge, the
-// charge-drain SetOnHold rewrite (0x6CB4D0),
-// EVA.Impatient / EVA.InsufficientFunds / Message.InsufficientFunds keys (the cameo click plays the default
-// EVA_InsufficientFunds line), Ares's NewSWType AbortFire for the per-type code.
+// charge-drain SetOnHold rewrite (0x6CB4D0), Ares's NewSWType AbortFire for the per-type code.
 #include "always.h"
 #include "ccini.h"
 #include "globals.h"
@@ -173,8 +178,15 @@ struct SwaiExt {
     char text[TEXTS][LABEL_MAX];
     char msg_abort[LABEL_MAX], msg_activate[LABEL_MAX], msg_cannot_fire[LABEL_MAX];
     bool firer_color = false; char scheme[24];
+    char eva_impatient[SWAI_NAME_MAX], eva_funds[SWAI_NAME_MAX], eva_select[SWAI_NAME_MAX], msg_funds[LABEL_MAX];
+    int drain_amount = 0, drain_delay = 0;
+    bool always_granted = false;
+    int anim_visibility = H_ALL;
     SwaiExt()
     {
+        eva_impatient[0] = msg_funds[0] = 0;
+        strcpy(eva_funds, "EVA_InsufficientFunds");
+        strcpy(eva_select, "EVA_SelectTarget");
         strcpy(text[TX_PREPARING], "");
         strcpy(text[TX_HOLD], "TXT_HOLD");
         strcpy(text[TX_READY], "TXT_READY");
@@ -336,7 +348,7 @@ void initialize(SwaiExt &ext, SuperWeaponTypeClass const &type)
         ext.requires_house = H_TEAM;
         ext.requires_target = T_BUILDING;
         break;
-    case K_CHRONO_SPHERE: ext.affects_target = T_INFANTRY | T_UNIT; break;
+    case K_CHRONO_SPHERE: ext.affects_target = T_INFANTRY | T_UNIT; ext.anim_visibility = H_TEAM; break;
     case K_SONAR:
         ext.mode = M_STEALTH;
         ext.radar_event = false;
@@ -395,6 +407,11 @@ bool in_list(TechnoTypeClass const *const *list, int count, TechnoTypeClass cons
 
 // HouseClass::CanTransactMoney.
 bool can_pay(HouseClass *house, int amount) { return amount >= 0 || house->Available_Money() >= -amount; }
+
+void play_eva(char const *name)
+{
+    if (name && name[0] && strcmpi(name, "none")) VoxClass::Play(name);
+}
 
 // The building grants the superweapon (Antares BuildingExt::HasSuperWeapon(index, true)).
 bool grants(BuildingClass const *b, int index)
@@ -1051,6 +1068,14 @@ void super_ai_read_type(SuperWeaponTypeClass &type, CCINIClass &ini)
     if (ini.Get_String(section, "Message.Activate", "", text, sizeof text) && text[0]) copy_name(ext.msg_activate, text, LABEL_MAX);
     if (ini.Get_String(section, "Message.CannotFire", "", text, sizeof text) && text[0]) copy_name(ext.msg_cannot_fire, text, LABEL_MAX);
     ext.firer_color = ini.Get_Bool(section, "Message.FirerColor", ext.firer_color);
+    if (ini.Get_String(section, "EVA.Impatient", "", text, sizeof text) && text[0]) copy_name(ext.eva_impatient, text, SWAI_NAME_MAX);
+    if (ini.Get_String(section, "EVA.InsufficientFunds", "", text, sizeof text) && text[0]) copy_name(ext.eva_funds, text, SWAI_NAME_MAX);
+    if (ini.Get_String(section, "EVA.SelectTarget", "", text, sizeof text) && text[0]) copy_name(ext.eva_select, text, SWAI_NAME_MAX);
+    if (ini.Get_String(section, "Message.InsufficientFunds", "", text, sizeof text) && text[0]) copy_name(ext.msg_funds, text, LABEL_MAX);
+    ext.drain_amount = ini.Get_Int(section, "Money.DrainAmount", ext.drain_amount);
+    ext.drain_delay = ini.Get_Int(section, "Money.DrainDelay", ext.drain_delay);
+    ext.always_granted = ini.Get_Bool(section, "SW.AlwaysGranted", ext.always_granted);
+    if (ini.Get_String(section, "SW.AnimationVisibility", "", text, sizeof text) && text[0]) parse_house(text, ext.anim_visibility);
     if (ini.Get_String(section, "Message.Color", "", text, sizeof text) && text[0]) copy_name(ext.scheme, text, 24);
 }
 
@@ -1183,9 +1208,13 @@ int super_cameo_click(SuperClass *super)
     if (!ext || !PlayerPtr) return -1;
     bool manual = !ext->manual_fire;
     bool unstoppable = super->Class->UseChargeDrain && super->ChargeDrainState == SuperClass::FIRESTORM_ON && ext->unstoppable;
-    if (!super->CanFire() && !manual) return 0;
+    if (!super->CanFire() && !manual) {
+        play_eva(ext->eva_impatient);
+        return 0;
+    }
     if (!can_pay(PlayerPtr, ext->money)) {
-        VoxClass::Play("EVA_InsufficientFunds");
+        play_eva(ext->eva_funds);
+        print(*ext, ext->msg_funds, PlayerPtr);
         return 0;
     }
     if (ext->use_ai && !meets_constraints(*ext, PlayerPtr, true)) {
@@ -1195,6 +1224,49 @@ int super_cameo_click(SuperClass *super)
     if (manual || unstoppable) return 0;
     if (super->Class->Action == ACTION_NONE || ext->use_ai) return 1;
     return 2;
+}
+
+// The target is to be picked (Antares SidebarClass_ProcessCameoClick_SelectTarget 0x6AAF9D): EVA.SelectTarget.
+void super_select_target_eva(SuperClass *super)
+{
+    SwaiExt const *ext = super ? ext_of(super->Class) : nullptr;
+    play_eva(ext ? ext->eva_select : "EVA_SelectTarget");
+}
+
+// SW.AlwaysGranted (Antares GetSuperWeaponStatuses).
+bool super_always_granted(SuperWeaponTypeClass const *type)
+{
+    SwaiExt const *ext = ext_of(type);
+    return ext && ext->always_granted;
+}
+
+// SW.AnimationVisibility (Antares SWTypeExt::IsAnimVisible): may the player see the animation of firer's?
+bool super_anim_visible(SuperWeaponTypeClass const *type, HouseClass const *firer)
+{
+    SwaiExt const *ext = ext_of(type);
+    if (!ext || ext->anim_visibility == H_ALL || !PlayerPtr) return true;
+    int r = relation(firer, PlayerPtr);
+    return (ext->anim_visibility & r) == r;
+}
+
+// SuperClass::AI, a draining charge-drain superweapon with time left (Antares SuperClass_Update_DrainMoney
+// 0x6CBD6B): Money.DrainAmount every Money.DrainDelay frames. false: out of money, the drain stops.
+bool super_drain_money(SuperClass *super, int time_left)
+{
+    if (!super || time_left <= 0 || !super->Class->UseChargeDrain || super->ChargeDrainState != SuperClass::FIRESTORM_ON) return true;
+    SwaiExt const *ext = ext_of(super->Class);
+    if (!ext || !ext->drain_amount || ext->drain_delay <= 0 || time_left % ext->drain_delay) return true;
+    HouseClass *owner = super->House;
+    if (!can_pay(owner, ext->drain_amount)) {
+        if (owner->Is_Human_Player()) {
+            play_eva(ext->eva_funds);
+            print(*ext, ext->msg_funds, PlayerPtr);
+        }
+        return false;
+    }
+    if (ext->drain_amount > 0) owner->Refund_Money(ext->drain_amount);
+    else owner->Spend_Money(-ext->drain_amount);
+    return true;
 }
 
 // The cameo is darkened: ready, but the house cannot pay or SW.UseAITargeting's conditions are not met

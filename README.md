@@ -65,7 +65,9 @@ Not ported yet:
 
 - unlimited sidebar cameos;
 - the four-picture campaign menu (the campaign list menu is ported);
-- Ares's extra hotkey commands, `Abductor.Temporal`, and `BuildTime.Speed`'s wall estimate.
+- Ares's extra hotkey commands (`[GlobalControls] DebugKeysEnabled=` is read for them), and
+  `Abductor.Temporal`;
+- `SW.VirtualCharge`, the charge-drain `SetOnHold` rewrite, and the per-type `AbortFire`.
 
 The fixup rows are text edits to redalert2-modern's decompiled source. If that source changes, the
 build stops and names any row that no longer matches.

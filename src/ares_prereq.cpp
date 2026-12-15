@@ -8,8 +8,8 @@
 //   numbers them after the six. Without it the game left the name out of the list and the item was
 //   buildable without it: Mental Omega names 22 (ALLWEAP, SOVTECH, CONYARD, ...) in 464 Prerequisite=
 //   lines, and nearly everything was buildable from the start.
-// Not yet: [General] Prerequisite<Name>Alternate=, Prerequisite.Lists, .Negative, .RequiredTheaters,
-// .StolenTechs (Antares Ext/House/Body.cpp RequirementsMet).
+// Prerequisite<Name>Alternate= is ares_rtechno.cpp's; Prerequisite.Lists, .Negative and .RequiredTheaters are
+// ares_buildings.cpp's, .StolenTechs ares_spy.cpp's (Antares Ext/House/Body.cpp RequirementsMet).
 #include "always.h"
 #include "ccini.h"
 #include "globals.h"

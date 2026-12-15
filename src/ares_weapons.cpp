@@ -113,6 +113,7 @@ struct WarheadExt {
     int relative_damage[5] = {0, 0, 0, 0, 0};  // buildings, aircraft, infantry, vehicles, terrain
     bool perma_mc = false;
     double temporal_health_factor = 0.0;
+    int ic_flash = -1;   // IronCurtain.Flash: -1 unset ([CombatDamage] IronCurtainFlash), 0 no, 1 yes
 };
 
 struct AnimExt { int owner = 1; };  // OwnerHouseKind: 0 default, 1 invoker, 2 killer, 3 victim, 4 civilian, 5 special, 6 neutral, 7 random
@@ -212,7 +213,9 @@ WeaponExt const *bomb_data(BombClass const *bomb)
 
 WarheadExt const *wh(WarheadTypeClass const *warhead) { return warhead ? warheads.find(warhead) : nullptr; }
 
-// The temporal weapon of a firer (Ares keeps the slot it fired: TechnoExt idxSlot_Warp).
+}  // namespace
+
+// The temporal weapon of a firer (Ares keeps the slot it fired: TechnoExt idxSlot_Warp; also ares_abduct.cpp).
 WeaponTypeClass const *temporal_weapon(TechnoClass *owner, AbstractClass *target)
 {
     if (!owner) return nullptr;
@@ -224,7 +227,6 @@ WeaponTypeClass const *temporal_weapon(TechnoClass *owner, AbstractClass *target
     }
     return nullptr;
 }
-}  // namespace
 
 // ---- reading -------------------------------------------------------------------------------------
 
@@ -295,6 +297,7 @@ void weapons_read_warhead(WarheadTypeClass &warhead, CCINIClass &ini)
     read_bool(ini, s, "MindControl.Permanent", e.perma_mc);
     if (has(ini, s, "Temporal.HealthFactor"))
         e.temporal_health_factor = ini.Get_Float(s, "Temporal.HealthFactor", e.temporal_health_factor);
+    if (has(ini, s, "IronCurtain.Flash")) e.ic_flash = ini.Get_Bool(s, "IronCurtain.Flash", true) ? 1 : 0;
 }
 
 void weapons_warhead_removed(WarheadTypeClass const *warhead) { warheads.remove(warhead); }
@@ -804,9 +807,15 @@ int temporal_warp(TechnoClass *owner, TechnoClass *target)
     return duration > 1.0 ? (int)duration : 1;
 }
 
-// TechnoClass::Take_Damage (Antares TechnoClass_ReceiveDamage_IronCurtainFlash 0x701A5C; the warhead's
-// IronCurtain.Flash not ported).
-bool iron_curtain_flash(WarheadTypeClass const *warhead) { return !warhead || iron_curtain_flash_rule; }
+// TechnoClass::Take_Damage (Antares TechnoClass_ReceiveDamage_IronCurtainFlash 0x701A5C): the warhead's
+// IronCurtain.Flash, else [CombatDamage] IronCurtainFlash.
+bool iron_curtain_flash(WarheadTypeClass const *warhead)
+{
+    if (!warhead) return true;
+    WarheadExt const *e = warheads.find(warhead);
+    if (e && e->ic_flash >= 0) return e->ic_flash != 0;
+    return iron_curtain_flash_rule;
+}
 
 // ---- animations ----------------------------------------------------------------------------------
 

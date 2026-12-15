@@ -16,8 +16,8 @@
 // effect goes (ares_attach.cpp attach_type_changed) so the new type's goes on.
 // The names are looked up each time a conversion is due (a type is found among the techno's own kind: a
 // vehicle only becomes a vehicle type), so nothing points at a type that has gone.
-// Not ported: Ares's spotlight (Is_Spotlighted) and TurretROT= (both not in this port: the turret takes ROT),
-// the veterancy conversions (Hooks.Veterancy.cpp).
+// Promote.VeteranType / Promote.EliteType use the same change (ares_promote.cpp).
+// Not ported: Ares's spotlight (Is_Spotlighted) and TurretROT= (both not in this port: the turret takes ROT).
 #include "always.h"
 #include "ccini.h"
 #include "globals.h"
@@ -114,6 +114,13 @@ void convert_read_type(TechnoTypeClass const &type, CCINIClass &ini)
 }
 
 void convert_type_removed(AbstractTypeClass const *type) { types.remove((TechnoTypeClass const *)type); }
+
+// The techno becomes the type of that name of its own kind (Promote.VeteranType / EliteType, ares_promote.cpp).
+bool convert_to_named(TechnoClass *techno, char const *name, char const *key)
+{
+    TechnoTypeClass const *to = techno ? target(techno, name, key) : NULL;
+    return to && convert_techno(techno, to);
+}
 
 // Antares TechnoExt::UpdateType: the techno (infantry, vehicle or aircraft) becomes type to, in place.
 bool convert_techno(TechnoClass *techno, TechnoTypeClass const *to)
