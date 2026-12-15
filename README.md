@@ -69,6 +69,12 @@ Not ported yet:
 - Ares's extra hotkey commands (`[GlobalControls] DebugKeysEnabled=` is read for them), and
   `Abductor.Temporal`;
 - `SW.VirtualCharge`, the charge-drain `SetOnHold` rewrite, and the per-type `AbortFire`.
+- urban combat (trenches, `CanBeOccupiedBy`, `UC.FatalRate`, `Bunker.Raidable`), `Rubble.*`, gates, spotlights
+  (`HasSpotlight`, `Spotlight.*`), `Operator`/`CanBeDriven`, Tiberium spills and `Refinery.UseStorage`,
+  `LightningRod`, `Survivor.Pilot*`/`Survivor.Side#`, the Mutate and Deliver.Buildups superweapon keys, custom
+  superweapon cursors (`Cursor.*`), `CameoPalette`/`SidebarPalette`, `AlphaImage`, `Wave.IsHouseColor`,
+  `AmbientDamage`, `Deployed.Damage`, `EngineerCaptureLevel` and `Secret.Required/ForbiddenHouses`.
+  `tests/keymod/doc_status.csv` lists every documented key and whether the port reads it.
 
 The fixup rows are text edits to redalert2-modern's decompiled source. If that source changes, the
 build stops and names any row that no longer matches.
