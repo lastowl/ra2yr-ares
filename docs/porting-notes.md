@@ -95,6 +95,10 @@ redistributable). It ships Ares 3.0 (internal 20.333.289); Antares is 3.0p1.
   `stringtable01.csf`, in `EXPANDMO97.MIX`), now loaded (ported: Antares `Misc/CSFLoader.cpp`,
   `ares/glue/csf_ares.inc`), with Ares's fix that opens the expansion MIX files before the
   string files (Expand_MIX_Reorg/Deorg, `Misc/Bugfixes.cpp`): 8,275 new labels.
+  Ares's own labels (the 18 in the `ares.csf` of Ares's `ares.mix`: `GUI:PlayMission`,
+  `GUI:SelectCampaign`, `TXT_FAKE`, `MSG:CannotFire` and the rest) are built in and added only
+  where no table read has them; Mental Omega ships no `ares.mix`, so 10 of them come from there
+  and its own CSF keeps its 8 (its campaign list's Play button was `MISSING:'GUI:PlayMission'`).
 - **Its INI** (`tools/mixtool.py` extracts them from its MIX files; `tools/mod_ares_keys.py` lists
   the Ares keys; `out/mental_omega_keys.csv`): 1,034 distinct Ares keys, 26,257 settings, in nearly
   every area: custom armour types and their `Versus.*` (Enum, 8,682), TechnoType (7,659),

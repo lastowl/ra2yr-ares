@@ -7,6 +7,8 @@
 //   * after the game's own file, ares.csf (any language), ares_<language>.csf and
 //     stringtable00.csf .. stringtable99.csf are read on top (CSF_LoadExtraFiles, 0x6BD886): a label
 //     there adds a string or replaces the one of that name (CSF_AddOrOverrideLabel, 0x734A5F);
+//   * Ares's own labels (GUI:PlayMission and the rest of ares.csf) no table has are added in English
+//     (Ares reads them from its ares.mix, which the port has none of), a table's own text winning;
 //   * a label "NOSTR:<text>" is the text itself, and a missing label is MISSING:'<label>', each made
 //     once (CSF_LoadString_1/2, 0x734E83, 0x734EC2; the game made a new string at every lookup).
 // ---------------------------------------------------------------------------------------------
@@ -162,6 +164,56 @@ wchar_t *Ares_CSF_Wide(char const * text)
     return out;
 }
 
+// Ares's own labels (the ares.csf in Ares's ares.mix, which the port does not have): each one no table read
+// has is added with Ares's English text, so a mod's CSF (or mod.ini [Strings]) still has the last word.
+const struct { char const *label; char const *text; } Ares_CSF_Builtin[] = {
+    {"GUI:PlayMission", "Play"},
+    {"GUI:SelectCampaign", "Select your Campaign"},
+    {"GUI:UrbanAreas", "Create Urban Areas"},
+    {"NAME:Desert", "Desert"},
+    {"STT:MultiEngineer", "Engineers can capture damaged buildings only."},
+    {"STT:RMGUrbanAreas", "Choose whether urban areas will be present on the map."},
+    {"STT:PlayerColorBrown", "Choose this to be brown."},
+    {"STT:PlayerColorCharcoal", "Choose this to be dark grey."},
+    {"STT:PlayerColorLightBlue", "Choose this to be light blue."},
+    {"STT:PlayerColorLime", "Choose this to be lime."},
+    {"STT:PlayerColorTeal", "Choose this to be teal."},
+    {"STT:PlayerColorLilac", "Choose this to be lilac."},
+    {"TXT_COMMAND_DISABLED", "The %s command is not available."},
+    {"TXT_RELEASE", "Launch"},
+    {"TXT_RELEASE_NOTE", ""},
+    {"TXT_SCRNCAP_DESC", "Take a snapshot of the game screen. (Saved as 'SCRN.date-time.BMP' file in Red Alert 2 run directory.)"},
+    {"TXT_FAKE", "Fake"},
+    {"MSG:CannotFire", "Cannot fire at the moment. Activation aborted."},
+};
+
+void Ares_CSF_Builtin_Strings(void)
+{
+    int added = 0;
+    for (size_t n = 0; n < sizeof Ares_CSF_Builtin / sizeof Ares_CSF_Builtin[0]; ++n) {
+        char const *name = Ares_CSF_Builtin[n].label;
+        bool have = false;
+        for (int at = 0; at < StringTable::LabelCount && !have; ++at)
+            have = stricmp(StringTable::Labels[at].Name, name) == 0;
+        if (have) continue;
+        if (StringTable::LabelCount >= 20000 || StringTable::ValueCount >= 20000) break;
+        CSFLabel *label = &StringTable::Labels[StringTable::LabelCount++];
+        memset(label, 0, sizeof(*label));
+        strncpy(label->Name, name, sizeof(label->Name) - 1);
+        int slot = StringTable::ValueCount++;
+        label->FirstValueIndex = slot;
+        label->NumValues = 1;
+        StringTable::Values[slot] = Ares_CSF_Wide(Ares_CSF_Builtin[n].text);
+        StringTable::ExtraValues[slot] = NULL;
+        int length = (int)strlen(name);
+        if (length > StringTable::MaxLabelLen) StringTable::MaxLabelLen = length;
+        ++added;
+    }
+    if (!added) return;
+    qsort(StringTable::Labels, StringTable::LabelCount, sizeof(CSFLabel), (int (__cdecl *)(const void *, const void *))stricmp);
+    fprintf(stderr, "ares: %d of Ares's own labels added (no table had them)\n", added);
+}
+
 // The mod's mod.ini [Strings] over every table read: each label's first value takes the text (a label no table has
 // is left out: the menus only ask for the game's own).
 void Ares_CSF_Mod_Strings(void)
@@ -196,6 +248,7 @@ int Ares_CSF_Load_All(int ok)
         snprintf(name, sizeof name, "stringtable%02d.csf", index);
         Ares_CSF_Load_Additional(name, false);
     }
+    Ares_CSF_Builtin_Strings();
     Ares_CSF_Mod_Strings();
     return ok;
 }

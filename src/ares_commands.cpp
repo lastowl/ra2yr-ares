@@ -51,23 +51,43 @@ void widen(wchar_t *out, int size, char const *text)
     out[i] = 0;
 }
 
-void print(char const *text)
+void print_wide(wchar_t const *wide, char const *text)
 {
-    wchar_t wide[160];
-    widen(wide, 160, text);
     if (PlayerPtr)
         Session.Messages.Add_Message(NULL, 0, wide, PlayerPtr->Scheme, TextPrintType(TPF_6PT_GRAD | TPF_USE_GRAD_PAL | TPF_FULLSHADOW),
             Rule->MessageDelay * TICKS_PER_MINUTE, false);
     fprintf(stderr, "ares: command: %s\n", text);
 }
 
-// AresCommandClass::CheckDebugDeactivated (TXT_COMMAND_DISABLED's wording in English).
+void print(char const *text)
+{
+    wchar_t wide[160];
+    widen(wide, 160, text);
+    print_wide(wide, text);
+}
+
+// AresCommandClass::CheckDebugDeactivated: TXT_COMMAND_DISABLED ("The %s command is not available."), its
+// %s the command's name.
 bool disabled(char const *name)
 {
     if (debug_keys_enabled()) return false;
+    wchar_t const *format = StringTable::LoadString("TXT_COMMAND_DISABLED", NULL, __FILE__, __LINE__);
+    wchar_t wide[256];
+    int at = 0;
+    bool named = false;
+    for (int i = 0; format && format[i] && at < 255; ++i) {
+        if (!named && format[i] == '%' && format[i + 1] == 's') {
+            for (char const *p = name; *p && at < 255; ++p) wide[at++] = (wchar_t)(unsigned char)*p;
+            named = true;
+            ++i;
+        } else {
+            wide[at++] = format[i];
+        }
+    }
+    wide[at] = 0;
     char text[128];
-    snprintf(text, sizeof text, "%s is disabled.", name);
-    print(text);
+    snprintf(text, sizeof text, "%s: TXT_COMMAND_DISABLED", name);
+    print_wide(wide, text);
     return true;
 }
 
