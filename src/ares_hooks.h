@@ -1280,6 +1280,16 @@ int rui_campaign_choice(void *list);
 void rui_campaign_labels(void *dialog);
 void rui_campaign_read(CampaignClass const *campaign, CCINIClass &ini);
 void rui_campaign_removed(CampaignClass const *campaign);
+// the four-picture campaign menu (CampaignList=no; Campaign1..4)
+bool rui_four_pictures();
+int rui_campaign_slot(int id);
+void rui_campaign_init(void *dialog);
+bool rui_campaign_hover(void *dialog, int id, int *current, int *sound);
+bool rui_campaign_clickable(int id);
+char const *rui_campaign_battle(int id);
+void *rui_campaign_image(int id);
+ConvertClass *rui_campaign_palette(int id);
+char const *rui_campaign_tooltip(int id);
 // ares_rui_rmg.cpp: RMGMD.INI [General] GenerateUrbanAreas, [Urban] Structures/Infantry/Vehicles; the
 // dialog's urban areas box and Surprise Me.
 void rui_rmg_read(CCINIClass &ini);

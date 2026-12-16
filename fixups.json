@@ -8169,6 +8169,66 @@
    "old": "\t\t\t\tSwizzle_Pointer(&Column[i].Buildables[j].Factory);\n\t\t\t}\n\t\t}\n",
    "new": "\t\t\t\tSwizzle_Pointer(&Column[i].Buildables[j].Factory);\n\t\t\t}\n\t\t}\n\t\tares::cameos_raw_loaded();\n",
    "why": "Antares Ext/Rules/Hooks.CameoList.cpp (RulesExt::TabCameos): SidebarClass_Load_InitCameosList (0x6A4FD8): the overflow store is emptied for the CAMO chunk to fill; with Ares off a tab keeps its first 75 (ares_cameolist.cpp)."
+  },
+  {
+   "file": "src/init.cpp",
+   "old": "\t\t\t\t\tif (id == 0x6EA) {\n\t\t\t\t\t\tif (DAT_00A8F7A8 != id) {\n\t\t\t\t\t\t\tDAT_00825C20 = DAT_00825C78;\n",
+   "new": "\t\t\t\t\tif (ares::enabled && ares::rui_campaign_hover(window, id, &DAT_00A8F7A8, &DAT_00825C20)) {\n\t\t\t\t\t} else if (id == 0x6EA) {\n\t\t\t\t\t\tif (DAT_00A8F7A8 != id) {\n\t\t\t\t\t\t\tDAT_00825C20 = DAT_00825C78;\n",
+   "why": "Ares [UISettings] CampaignList=no, Campaign1..4 (ares/src/ares_rui_menu.cpp; Antares Misc/Interface.cpp CampaignMenu_hDlg_SelectHoverSound 0x52EE04): hovering any of the four pictures starts its animation and picks its campaign's HoverSound."
+  },
+  {
+   "file": "src/init.cpp",
+   "old": "\t\t\t\tif (id == 0x6EA || id == 0x6EC || id == 0x6EB) {\n\t\t\t\t\tVocClass::PlayGlobal(Rule->GUIMainButtonSound",
+   "new": "\t\t\t\tif ((ares::enabled && ares::rui_four_pictures()) ? ares::rui_campaign_clickable(id) : (id == 0x6EA || id == 0x6EC || id == 0x6EB)) {\n\t\t\t\t\tVocClass::PlayGlobal(Rule->GUIMainButtonSound",
+   "why": "Ares [UISettings] CampaignList=no, Campaign1..4 (ares/src/ares_rui_menu.cpp; Antares Misc/Interface.cpp CampaignMenu_hDlg_ImageMouseDown 0x52EF39): a picture takes the click when it has a campaign."
+  },
+  {
+   "file": "src/init.cpp",
+   "old": "\t\t\t\t\tif (pick) {\n\t\t\t\t\t\tif (id == 0x6EA) {\n",
+   "new": "\t\t\t\t\tif (pick) {\n\t\t\t\t\t\tif (ares::enabled && ares::rui_four_pictures()) {\n\t\t\t\t\t\t\tchar const * battle = ares::rui_campaign_battle(id);\n\t\t\t\t\t\t\tif (battle != NULL) {\n\t\t\t\t\t\t\t\tpick->Choice = CampaignClass::From_Name(battle);\n\t\t\t\t\t\t\t\tpick->Done = true;\n\t\t\t\t\t\t\t}\n\t\t\t\t\t\t} else if (id == 0x6EA) {\n",
+   "why": "Ares [UISettings] CampaignList=no, Campaign1..4 (ares/src/ares_rui_menu.cpp; Antares Misc/Interface.cpp CampaignMenu_hDlg_StartCampaign 0x52F232): the picture released on starts its own campaign (Campaign<n>=)."
+  },
+  {
+   "file": "src/init.cpp",
+   "old": "\t\t\t\t} else if (id == 0x6EA || id == 0x6EC || id == 0x6EB) {\n",
+   "new": "\t\t\t\t} else if ((ares::enabled && ares::rui_four_pictures()) ? ares::rui_campaign_slot(id) >= 0 : (id == 0x6EA || id == 0x6EC || id == 0x6EB)) {\n",
+   "why": "Ares [UISettings] CampaignList=no, Campaign1..4 (ares/src/ares_rui_menu.cpp; Antares Misc/Interface.cpp CampaignMenu_hDlg_* 0x52EF39): a release over another of the four pictures moves the animation to it."
+  },
+  {
+   "file": "src/init.cpp",
+   "old": "\t\t\tif (ares::enabled) ares::rui_campaign_labels(window);\n",
+   "new": "\t\t\tif (ares::enabled) ares::rui_campaign_labels(window);\n\t\t\tif (ares::enabled) ares::rui_campaign_init(window);\n",
+   "why": "Ares [UISettings] CampaignList=no, Campaign1..4 (ares/src/ares_rui_menu.cpp; Antares Misc/Interface.cpp CampaignMenu_InitializeMoreButtons 0x52F191): the third and fourth pictures set up as the game's two, and each campaign's subline."
+  },
+  {
+   "file": "src/ownrdraw.cpp",
+   "old": "\tif (type == 0x94 && (id == 0x6ea || id == 0x6ec || id == 0x6eb)) {\n\t\treturn true;\n\t}\n",
+   "new": "\tif (ares::enabled && type == 0x94 && ares::rui_campaign_slot(id) >= 0) {\n\t\treturn true;\n\t}\n\tif (type == 0x94 && (id == 0x6ea || id == 0x6ec || id == 0x6eb)) {\n\t\treturn true;\n\t}\n",
+   "why": "Ares [UISettings] CampaignList=no, Campaign1..4 (ares/src/ares_rui_menu.cpp; Antares Misc/Interface.cpp CampaignMenu_StaticButtonImage 0x60A90A): every picture, the fourth too, is an animated shape."
+  },
+  {
+   "file": "src/ownrdraw.cpp",
+   "old": "\tif (type == 0x94 && id == 0x6ea) {\n\t\treturn 100;\n\t}\n",
+   "new": "\tif (ares::enabled && type == 0x94 && ares::rui_campaign_slot(id) >= 0) {\n\t\treturn 100;\n\t}\n\tif (type == 0x94 && id == 0x6ea) {\n\t\treturn 100;\n\t}\n",
+   "why": "Ares [UISettings] CampaignList=no, Campaign1..4 (ares/src/ares_rui_menu.cpp; Antares Misc/Interface.cpp CampaignMenu_SetAnimationDuration 0x60357E): every picture animates at the game's period."
+  },
+  {
+   "file": "src/ownrdraw.cpp",
+   "old": "\tif (type == 0x94) {\n\t\tif (id == 0x6ea) {\n\t\t\treturn FUN_0072DAC0();\n",
+   "new": "\tif (ares::enabled && type == 0x94 && ares::rui_campaign_slot(id) >= 0) {\n\t\tConvertClass * ares_convert = ares::rui_campaign_palette(id);\n\t\treturn ares_convert != NULL ? ares_convert : drawer;\n\t}\n\tif (type == 0x94) {\n\t\tif (id == 0x6ea) {\n\t\t\treturn FUN_0072DAC0();\n",
+   "why": "Ares [UISettings] CampaignList=no, Campaign1..4 (ares/src/ares_rui_menu.cpp; Antares Misc/Interface.cpp CampaignMenu_ChooseButtonPalette 0x60378B): a picture is drawn in its Campaign<n>.Palette=."
+  },
+  {
+   "file": "src/ownrdraw.cpp",
+   "old": "\tif (type == 0x94) {\n\t\tif (id == 0x6ea) {\n\t\t\treturn DAT_00B0FB48;\n",
+   "new": "\tif (ares::enabled && type == 0x94 && ares::rui_campaign_slot(id) >= 0) {\n\t\tvoid * ares_image = ares::rui_campaign_image(id);\n\t\tif (ares_image != NULL) return (SHPStruct *)ares_image;\n\t}\n\tif (type == 0x94) {\n\t\tif (id == 0x6ea) {\n\t\t\treturn DAT_00B0FB48;\n",
+   "why": "Ares [UISettings] CampaignList=no, Campaign1..4 (ares/src/ares_rui_menu.cpp; Antares Misc/Interface.cpp CampaignMenu_ChooseButtonImage 0x603A2E): a picture shows its Campaign<n>.Image=."
+  },
+  {
+   "file": "src/ownrdraw.cpp",
+   "old": "\telse if (type == 0x94) {\n\t\tif (id == 0x6ea) {\n\t\t\treturn \"STT:AlliedCampaignIcon\";\n",
+   "new": "\telse if (type == 0x94) {\n\t\tif (ares::enabled && ares::rui_campaign_slot(id) >= 0) {\n\t\t\tchar const * ares_tip = ares::rui_campaign_tooltip(id);\n\t\t\tif (ares_tip != NULL) return ares_tip;\n\t\t}\n\t\tif (id == 0x6ea) {\n\t\t\treturn \"STT:AlliedCampaignIcon\";\n",
+   "why": "Ares [UISettings] CampaignList=no, Campaign1..4 (ares/src/ares_rui_menu.cpp; Antares Misc/Interface.cpp DialogFunc_SubText_CampaignIconA/B 0x6041ED, 0x6041F5): a picture's tool tip is its Campaign<n>.Tooltip=."
   }
  ]
 }

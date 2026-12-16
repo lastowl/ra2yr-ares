@@ -64,7 +64,6 @@ on macOS and iPad.
 
 Not ported yet:
 
-- the four-picture campaign menu (the campaign list menu is ported);
 - two of Ares's development hotkey commands: MapSnapshot (the port's scenario writer does not write maps
   back) and MemoryDump (a Windows minidump). AIControl, AIBasePlan, DumpTypes, FPSCounter and TogglePower
   are ported;
