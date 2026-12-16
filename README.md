@@ -23,14 +23,14 @@ play.
 
 ## Building
 
-The build option this uses (`RA2_YR_EXTENSION`) is proposed in
-[redalert2-modern pull request 24](https://github.com/meastes/redalert2-modern/pull/24). Until it is merged,
-build from that branch (`lastowl/redalert2-modern`, `mod-support`).
-
-Clone this repository next to redalert2-modern and build the game with Ares:
+The build option this uses (`RA2_YR_EXTENSION`) is not in upstream redalert2-modern: its maintainer
+prefers not to carry a switch whose purpose is a combination that can't be distributed (see the licence
+note above). It lives on the `mod-support` branch of
+[lastowl/redalert2-modern](https://github.com/lastowl/redalert2-modern/tree/mod-support), which is kept
+up to date with upstream. Clone it, and this repository next to it, then build with Ares:
 
 ```sh
-git clone https://github.com/meastes/redalert2-modern
+git clone -b mod-support https://github.com/lastowl/redalert2-modern
 git clone https://github.com/lastowl/ra2yr-ares
 cd redalert2-modern
 ./build.sh mac-one -DRA2_WITH_ARES=ON            # macOS
