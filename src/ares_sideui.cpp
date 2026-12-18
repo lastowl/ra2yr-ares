@@ -126,7 +126,14 @@ SideUI *side_ui(int side)
     strcpy(s.sp_under, "SCORE"); strcpy(s.sp_over, "SCORE");
     s.loading_theme[0] = '\0';
 
-    // LoadFromINIFile.
+    // LoadFromINIFile: the rules, then the game mode's INI over them (as SideClass::Read_INI reads both).
+    s.has_divisor = false; s.has_defenses = false; s.has_counts = false; s.divisor = 0;
+    s.disguise[0] = '\0'; s.crew[0] = '\0'; s.defense_names[0] = '\0';
+    s.defenses_made = false;
+    CCINIClass const *inis[2] = {RuleINI, mode_rules_ini()};
+    for (int pass = 0; pass < 2; ++pass) {
+    ini = inis[pass];
+    if (!ini) continue;
     char buf[128];
     if (ini->Get_String(name, "MessageTextColor", "", buf, sizeof buf) > 0) {
         int idx = Fetch_Scheme_Index_By_Name(buf, 1);
@@ -149,21 +156,24 @@ SideUI *side_ui(int side)
     read_string(ini, name, "CampaignScore.OverParTheme", s.sp_over);
     read_string(ini, name, "MultiplayerScore.WinTheme", s.mp_win);
     read_string(ini, name, "MultiplayerScore.LoseTheme", s.mp_lose);
-    s.has_divisor = ini->Is_Present(name, "SurvivorDivisor");
-    s.divisor = ini->Get_Int(name, "SurvivorDivisor", 0);
-    s.disguise[0] = '\0';
+    if (ini->Is_Present(name, "SurvivorDivisor")) {
+        s.has_divisor = true;
+        s.divisor = ini->Get_Int(name, "SurvivorDivisor", 0);
+    }
     read_string(ini, name, "DefaultDisguise", s.disguise);
-    s.crew[0] = '\0';
     read_string(ini, name, "Crew", s.crew);
 
     // NullableVector: set (even to an empty list) only when the key is there.
     // The buildings are looked up when the AI first asks (the types may not exist yet when this is read).
-    s.has_defenses = ini->Is_Present(name, "AI.BaseDefenses");
-    s.defenses_made = false;
-    s.defense_names[0] = '\0';
-    if (s.has_defenses) ini->Get_String(name, "AI.BaseDefenses", "", s.defense_names, sizeof s.defense_names);
-    s.has_counts = ini->Is_Present(name, "AI.BaseDefenseCounts");
-    if (s.has_counts) s.counts = ini->Get_IntList(name, "AI.BaseDefenseCounts", s.counts);
+    if (ini->Is_Present(name, "AI.BaseDefenses")) {
+        s.has_defenses = true;
+        ini->Get_String(name, "AI.BaseDefenses", "", s.defense_names, sizeof s.defense_names);
+    }
+    if (ini->Is_Present(name, "AI.BaseDefenseCounts")) {
+        s.has_counts = true;
+        s.counts = ini->Get_IntList(name, "AI.BaseDefenseCounts", s.counts);
+    }
+    }
 
     if (logging()) {
         fprintf(stderr, "ares: side %s message scheme %d, tool tips %d,%d,%d, score music %s/%s, %s/%s, loading %s\n",

@@ -84,6 +84,7 @@ Verses parse_verses(char const *text)
 struct WarheadExt {
     Verses *verses = nullptr;
     int count = 0;
+    bool read = false;   // warhead_read_ini has run: the new armours' entries were seeded from its Verses
     WarheadExt()
     {
         verses = (Verses *)malloc(11 * sizeof(Verses));
@@ -170,7 +171,17 @@ char const *armor_name(int armor)
 void warhead_read_ini(WarheadTypeClass &warhead, CCINIClass &ini)
 {
     if (!armor_count) add_defaults();
-    WarheadExt &ext = warhead_ext(&warhead);
+    // Antares: the extension starts with the eleven Verses; Verses= is parsed into them first, then the
+    // new armours are added (ArmorType::GrowForWarhead), each copying its base armour's entry as just read
+    // ([ArmorTypes] drone=light: a warhead's Verses for light, unless Versus.drone= says otherwise). Grown
+    // before the parse (as here until 2026-12-18), every new armour took the base's 100% default: a repair
+    // warhead (Red Resurrection's EmergencyRepairWH, -100% against light) hurt a navy_light (=light) unit
+    // by its full damage, and 0% warheads hurt custom armours.
+    WarheadExt &ext = *warhead_exts.find_or_make(&warhead);
+    if (!ext.read) {
+        if (ext.count > 11) ext.count = 11;   // grown by a lookup before its first read: seeded again below
+        ext.read = true;
+    }
     char const *section = warhead.Name();
     char buffer[0x400];
     if (ini.Get_String(section, "Verses", "", buffer, sizeof buffer) > 0) {

@@ -772,9 +772,16 @@ bool rtechno_sabotage(InfantryClass *infantry, BuildingClass *building)
 void rtechno_disk_laser_hit(int damage, WarheadTypeClass const *warhead, Coord const &coord)
 {
     if (rules.disk_laser_anim) {
-        if (AnimTypeClass const *type = Combat_Anim(damage, warhead, LAND_CLEAR, coord)) new AnimClass(type, coord);
+        AnimTypeClass const *type = Combat_Anim(damage, warhead, LAND_CLEAR, coord);
+        if (type) new AnimClass(type, coord);
+        // Test log (RA2_NATIVE_ARES_LOG): tests/keymod/cases/disk_laser_anim.ini.
+        static int told = 0;
+        say(told, 3, "disk laser hit %d %s: anim %s", damage, warhead ? warhead->Name() : "none", type ? type->Name() : "none");
     }
-    MapClass::FlashbangWarheadAt(damage, warhead, coord);
+    // Combat_Lighting, not MapClass::FlashbangWarheadAt: natively the header's name is an alias of Combat_Lighting
+    // (both 0x0048A620) with its arguments in another order, so (damage, warhead, coord) reached it as (coord, damage,
+    // warhead): a Floating Disc's laser hit crashed (iPad, 2026-12-18, Combat_Lighting+0x88 from DiskLaserClass::AI).
+    Combat_Lighting(coord, damage, warhead);
 }
 
 // ---- temporal (Antares BuildingClass_Disable/Enable_Temporal_Factories 0x4521C8, 0x452218) ----

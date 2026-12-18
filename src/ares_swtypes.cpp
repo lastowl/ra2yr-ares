@@ -384,20 +384,25 @@ void house_paradrop(HouseClass const *house, HouseDrop &out)
 {
     memset(&out, 0, sizeof out);
     if (!RuleINI || !house || !house->Class) return;
-    CCINIClass &ini = *RuleINI;
+    // A key from the game mode's INI over the rules (HouseTypeClass/SideClass::Read_INI read both).
+    CCINIClass *mode = mode_rules_ini();
+    auto get = [&](char const *section, char const *key, char *buf, int size) -> bool {
+        if (mode && mode->Get_String(section, key, "", buf, size) && buf[0]) return true;
+        return RuleINI->Get_String(section, key, "", buf, size) && buf[0];
+    };
     char text[512];
     char const *country = ((AbstractTypeClass const *)house->Class)->Name();
     int side = house->Class->Side;
     char const *side_name = (side >= 0 && side < Sides.Count()) ? Sides[side]->Name() : "";
     // the country's own types, else its side's ParaDrop.Types/Num (both set), else the rules' by side index
-    if (ini.Get_String(country, "ParaDrop.Types", "", text, sizeof text) && text[0]) {
+    if (get(country, "ParaDrop.Types", text, sizeof text)) {
         out.type_count = techno_list(text, out.types, PLANE_TYPES, true);
-        if (ini.Get_String(country, "ParaDrop.Num", "", text, sizeof text) && text[0]) out.num_count = int_list(text, out.nums, PLANE_TYPES);
+        if (get(country, "ParaDrop.Num", text, sizeof text)) out.num_count = int_list(text, out.nums, PLANE_TYPES);
     }
     if (!out.type_count && side_name[0]) {
         char t2[512];
-        bool has_types = ini.Get_String(side_name, "ParaDrop.Types", "", text, sizeof text) && text[0];
-        bool has_num = ini.Get_String(side_name, "ParaDrop.Num", "", t2, sizeof t2) && t2[0];
+        bool has_types = get(side_name, "ParaDrop.Types", text, sizeof text);
+        bool has_num = get(side_name, "ParaDrop.Num", t2, sizeof t2);
         if (has_types && has_num) {
             out.type_count = techno_list(text, out.types, PLANE_TYPES, true);
             out.num_count = int_list(t2, out.nums, PLANE_TYPES);
@@ -411,9 +416,9 @@ void house_paradrop(HouseClass const *house, HouseDrop &out)
         }
     }
     // the country's plane, else its side's (PDPLANE by default)
-    if (ini.Get_String(country, "ParaDrop.Aircraft", "", text, sizeof text) && text[0]) out.plane = aircraft_named(text);
+    if (get(country, "ParaDrop.Aircraft", text, sizeof text)) out.plane = aircraft_named(text);
     if (!out.plane && side_name[0]) {
-        if (ini.Get_String(side_name, "ParaDrop.Aircraft", "", text, sizeof text) && text[0]) out.plane = aircraft_named(text);
+        if (get(side_name, "ParaDrop.Aircraft", text, sizeof text)) out.plane = aircraft_named(text);
         else out.plane = aircraft_named("PDPLANE");
     }
     if (!out.plane) out.plane = aircraft_named("PDPLANE");

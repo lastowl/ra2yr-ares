@@ -190,6 +190,31 @@ struct Campaign {
 };
 ExtMap<AbstractTypeClass, Campaign> campaigns;
 
+}  // namespace
+}  // namespace ares
+// The native campaign glue (yr/glue/yr_mod_campaign.cpp): a mod client's LongDescription= for a campaign, or NULL.
+extern "C" __attribute__((weak)) wchar_t const *yr_mod_campaign_briefing(char const *campaign);
+namespace ares {
+namespace {
+// The summary under the list: Summary='s string table text; when the label is missing from the mod's string
+// table ("MISSING:'...'", Mental Omega's MAP:DESCFATAL) or there is none (a client list's header row), the
+// mod client's own briefing for it (its battle list's LongDescription=), as its client shows.
+wchar_t const *summary_text(CampaignClass const *campaign, Campaign const *c)
+{
+    wchar_t const *text = (c && c->summary[0]) ? StringTable::LoadString(c->summary, NULL, __FILE__, __LINE__) : NULL;
+    static wchar_t const missing[] = {'M', 'I', 'S', 'S', 'I', 'N', 'G', ':', 0};
+    bool absent = text == NULL || text[0] == 0;
+    if (!absent) {
+        int i = 0;
+        while (missing[i] != 0 && text[i] == missing[i]) ++i;
+        absent = missing[i] == 0;
+    }
+    if (absent && campaign != NULL && yr_mod_campaign_briefing != NULL) {
+        if (wchar_t const *briefing = yr_mod_campaign_briefing(campaign->Name())) return briefing;
+    }
+    return text ? text : L"";
+}
+
 bool visible(CampaignClass const *campaign)
 {
     Campaign const *c = campaigns.find((AbstractTypeClass const *)campaign);
@@ -694,7 +719,7 @@ void rui_campaign_command(void *window, unsigned int wparam)
         int voc = sound[0] ? VocClass::FindIndex(sound) : -1;
         if (voc > -1) VocClass::PlayGlobal(voc, 1.0f, 0x2000);
         if (HWND summary = GetDlgItem(dialog, CD_SOVIETLABEL)) {
-            wchar_t const *text = (c && c->summary[0]) ? StringTable::LoadString(c->summary, NULL, __FILE__, __LINE__) : L"";
+            wchar_t const *text = summary_text(Campaigns[which], c);
             SendMessage(summary, 0x4B2, 0, (LPARAM)text);
         }
         if (logging()) fprintf(stderr, "ares: campaign %s selected (sound %s)\n", Campaigns[which]->Name(), sound[0] ? sound : "none");
@@ -715,7 +740,7 @@ void rui_campaign_labels(void *window)
         wchar_t const *text = L"";
         if (last_campaign >= 0 && last_campaign < Campaigns.Count()) {
             Campaign const *c = campaigns.find((AbstractTypeClass const *)Campaigns[last_campaign]);
-            if (c && c->summary[0]) text = StringTable::LoadString(c->summary, NULL, __FILE__, __LINE__);
+            text = summary_text(Campaigns[last_campaign], c);
         }
         SendMessage(summary, 0x4B2, 0, (LPARAM)text);
     }

@@ -252,6 +252,7 @@ void attach_anim_gone(TechnoClass *techno, AnimClass const *anim);
 double attach_rof(TechnoClass const *techno);
 void attach_techno_removed(TechnoClass *techno);
 void attach_after_load();
+CCINIClass *mode_rules_ini();   // ares_load.cpp: the game mode's INI over the rules, or NULL
 // ares_curtain.cpp: IronCurtain.Modifier / ForceShield.Modifier, and warheads' IronCurtain.Duration.
 void curtain_read_type(TechnoTypeClass const &type, CCINIClass &ini);
 void curtain_type_removed(AbstractTypeClass const *type);
