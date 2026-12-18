@@ -395,6 +395,12 @@ void laser_fire(TechnoClass *techno, AbstractClass *target, int which, WeaponTyp
             laser->Thickness = thickness;
             laser->IsSupported = thickness > 3;
         }
+        // Test log (RA2_NATIVE_ARES_LOG): LaserThickness as drawn (tests/keymod/cases/laser_thickness.ini).
+        static int told = 0;
+        if (thickness >= 0 && told < 3 && log_on()) {
+            ++told;
+            fprintf(stderr, "ares: %s laser thickness %d\n", weapon->Name(), laser->Thickness);
+        }
     }
 }
 

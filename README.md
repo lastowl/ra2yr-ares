@@ -71,6 +71,10 @@ Not ported yet:
   `[MouseCursors]` name, which is ported).
   `tests/keymod/doc_status.csv` lists every documented key and whether the port reads it.
 
+Key tests: 118 cases in `tests/keymod/cases`, all passing (2026-12-18). Of the 319 keys the Ares documentation
+describes, the port reads 312 (270 by name, 23 composed, 15 the game's own, 4 under Antares's name; 7 unread),
+and 88 have a case (31 before). `tests/keymod/doc_status.csv` has the per-key status.
+
 Hooks that are not applicable to the native build (reviewed, nothing to port):
 
 - logging only: `WinMain_LogNonsense` (0x6BB9DD), `Handle_Static_Messages_LoopingMovie` (0x615BD3),

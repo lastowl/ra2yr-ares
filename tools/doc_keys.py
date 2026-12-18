@@ -94,6 +94,17 @@ OTHER = {
 }
 
 
+def versus_family(key):
+    """Versus.<armour>[.ForceFire|.Retaliate|.PassiveAcquire] as 'versus.*[.<suffix>]' (lower case), else None: the
+    documentation's armour names (magic, steel, clingfilm) are examples, so a case's own armour covers them."""
+    parts = key.lower().split('.')
+    if len(parts) < 2 or parts[0] != 'versus':
+        return None
+    if parts[-1] in ('forcefire', 'retaliate', 'passiveacquire') and len(parts) >= 3:
+        return 'versus.*.' + parts[-1]
+    return 'versus.*'
+
+
 def cmd_status(csvpath, src, results=None):
     text = ''
     for p in glob.glob(os.path.join(src, '*.cpp')) + glob.glob(os.path.join(src, '*.h')):
@@ -103,7 +114,12 @@ def cmd_status(csvpath, src, results=None):
     tested = {}
     if results and os.path.exists(results):
         for r in csv.DictReader(open(results)):
-            tested[r['key'].lower()] = '%s %s' % (r['case'], r['result'])
+            k = r['key'].lower()
+            # several cases may cover a key: a FAIL is kept over a PASS
+            if k not in tested or r['result'] != 'PASS':
+                tested[k] = '%s %s' % (r['case'], r['result'])
+            if versus_family(k) and (versus_family(k) not in tested or r['result'] != 'PASS'):
+                tested[versus_family(k)] = tested[k]
     rd = csv.DictReader(open(csvpath))
     w = csv.writer(sys.stdout)
     w.writerow(['section', 'key', 'default', 'page', 'read', 'test'])
@@ -128,7 +144,8 @@ def cmd_status(csvpath, src, results=None):
                 state = 'yes' if (key.lower() in text.lower()) else 'no'
             else:
                 state = other
-        w.writerow([r['section'], key, r['default'], r['page'], state, tested.get(key.lower(), '')])
+        w.writerow([r['section'], key, r['default'], r['page'], state,
+                    tested.get(key.lower(), '') or tested.get(versus_family(key.lower()) or '', '')])
 
 
 if __name__ == '__main__':

@@ -1,11 +1,11 @@
 section,key,default,page,read,test
 Object,AlphaImage,,https://ares-developers.github.io/Ares-docs/bugfixes/type2/movingalphalights.html,vanilla,
-GlobalControls,AllowParallelAIQueues,,https://ares-developers.github.io/Ares-docs/bugfixes/type2/multipleaifactoriescloneunits.html,yes,
+GlobalControls,AllowParallelAIQueues,,https://ares-developers.github.io/Ares-docs/bugfixes/type2/multipleaifactoriescloneunits.html,yes,parallel_ai_queues PASS
 TELE,SecondaryFireFLH,,https://ares-developers.github.io/Ares-docs/intro.html,vanilla,
-Warhead,Versus.magic,,https://ares-developers.github.io/Ares-docs/new/additionalarmortypesandverses.html,composed,
-Warhead,Versus.magic.ForceFire,,https://ares-developers.github.io/Ares-docs/new/additionalarmortypesandverses.html,composed,
-Warhead,Versus.steel.Retaliate,,https://ares-developers.github.io/Ares-docs/new/additionalarmortypesandverses.html,composed,
-Warhead,Versus.clingfilm.PassiveAcquire,,https://ares-developers.github.io/Ares-docs/new/additionalarmortypesandverses.html,composed,
+Warhead,Versus.magic,,https://ares-developers.github.io/Ares-docs/new/additionalarmortypesandverses.html,composed,armor_versus_base PASS
+Warhead,Versus.magic.ForceFire,,https://ares-developers.github.io/Ares-docs/new/additionalarmortypesandverses.html,composed,armor_forcefire PASS
+Warhead,Versus.steel.Retaliate,,https://ares-developers.github.io/Ares-docs/new/additionalarmortypesandverses.html,composed,armor_acquire_retaliate PASS
+Warhead,Versus.clingfilm.PassiveAcquire,,https://ares-developers.github.io/Ares-docs/new/additionalarmortypesandverses.html,composed,armor_acquire_retaliate PASS
 TechnoType,AlternateTheaterArt,,https://ares-developers.github.io/Ares-docs/new/alternatetheaterart.html,yes,
 General,Medians,,https://ares-developers.github.io/Ares-docs/new/avoidableinternalerrors.html,vanilla,
 Weapon,Abductor,,https://ares-developers.github.io/Ares-docs/new/chronoprisons.html,yes,abductor_temporal PASS
@@ -23,30 +23,30 @@ TechnoType,Experience.FromAirstrike,no,https://ares-developers.github.io/Ares-do
 TechnoType,Experience.AirstrikeModifier,100%,https://ares-developers.github.io/Ares-docs/new/customizableveterancy.html,yes,
 TechnoType,Experience.MindControlSelfModifier,0%,https://ares-developers.github.io/Ares-docs/new/customizableveterancy.html,yes,
 TechnoType,Experience.MindControlVictimModifier,100%,https://ares-developers.github.io/Ares-docs/new/customizableveterancy.html,yes,
-TechnoType,EMP.Threshold,,https://ares-developers.github.io/Ares-docs/new/destroyunitsbyemp.html,yes,
+TechnoType,EMP.Threshold,,https://ares-developers.github.io/Ares-docs/new/destroyunitsbyemp.html,yes,emp_modifier_threshold PASS
 Warhead,KillDriver,,https://ares-developers.github.io/Ares-docs/new/killingdrivers.html,yes,killdriver PASS
 TechnoType,ProtectedDriver,,https://ares-developers.github.io/Ares-docs/new/killingdrivers.html,yes,
 TechnoType,CanDrive,,https://ares-developers.github.io/Ares-docs/new/killingdrivers.html,yes,
 BuildingType,LightningRod,no,https://ares-developers.github.io/Ares-docs/new/lightningrods.html,vanilla,
 BuildingType,LightningRod.Modifier,1.0,https://ares-developers.github.io/Ares-docs/new/lightningrods.html,yes,
 Animation,MakeInfantryOwner,,https://ares-developers.github.io/Ares-docs/new/makeinfantryowner.html,yes,
-UnitType,PoweredBy,,https://ares-developers.github.io/Ares-docs/new/newpoweredunitlogic.html,yes,
+UnitType,PoweredBy,,https://ares-developers.github.io/Ares-docs/new/newpoweredunitlogic.html,yes,powered_by PASS
 TechnoType,Operator,,https://ares-developers.github.io/Ares-docs/new/operator.html,yes,operator PASS
 UnitArt,CameoPCX,,https://ares-developers.github.io/Ares-docs/new/pcxcameos.html,yes,
 UnitArt,AltCameoPCX,,https://ares-developers.github.io/Ares-docs/new/pcxcameos.html,yes,
 SuperWeapon,SidebarPCX,,https://ares-developers.github.io/Ares-docs/new/pcxcameos.html,yes,
-Unit,Prerequisite.RequiredTheaters,,https://ares-developers.github.io/Ares-docs/new/prerequisites.html,yes,
-Unit,Prerequisite.List#,,https://ares-developers.github.io/Ares-docs/new/prerequisites.html,composed,
+Unit,Prerequisite.RequiredTheaters,,https://ares-developers.github.io/Ares-docs/new/prerequisites.html,yes,prereq_theaters PASS
+Unit,Prerequisite.List#,,https://ares-developers.github.io/Ares-docs/new/prerequisites.html,composed,prereq_lists PASS
 BuildingType,PrismForwarding,,https://ares-developers.github.io/Ares-docs/new/prismforwarding.html,yes,
 BuildingType,PrismForwarding.Targets,,https://ares-developers.github.io/Ares-docs/new/prismforwarding.html,yes,
 BuildingType,PrismForwarding.MaxFeeds,[General]PrismSupportMax,https://ares-developers.github.io/Ares-docs/new/prismforwarding.html,yes,
-BuildingType,PrismForwarding.MaxChainLength,,https://ares-developers.github.io/Ares-docs/new/prismforwarding.html,yes,
+BuildingType,PrismForwarding.MaxChainLength,,https://ares-developers.github.io/Ares-docs/new/prismforwarding.html,yes,prism_keys PASS
 BuildingType,PrismForwarding.MaxNetworkSize,[General]PrismSupportMax,https://ares-developers.github.io/Ares-docs/new/prismforwarding.html,yes,
 BuildingType,PrismForwarding.SupportModifier,[General]PrismSupportModifier,https://ares-developers.github.io/Ares-docs/new/prismforwarding.html,yes,
 BuildingType,PrismForwarding.DamageAdd,,https://ares-developers.github.io/Ares-docs/new/prismforwarding.html,yes,
 BuildingType,PrismForwarding.MyHeight,[General]PrismSupportHeight,https://ares-developers.github.io/Ares-docs/new/prismforwarding.html,unread,
-BuildingType,PrismForwarding.ToAllies,,https://ares-developers.github.io/Ares-docs/new/prismforwarding.html,yes,
-BuildingType,PrismForwarding.BreakSupport,,https://ares-developers.github.io/Ares-docs/new/prismforwarding.html,yes,
+BuildingType,PrismForwarding.ToAllies,,https://ares-developers.github.io/Ares-docs/new/prismforwarding.html,yes,prism_keys PASS
+BuildingType,PrismForwarding.BreakSupport,,https://ares-developers.github.io/Ares-docs/new/prismforwarding.html,yes,prism_keys PASS
 BuildingType,PrismForwarding.ChargeDelay,,https://ares-developers.github.io/Ares-docs/new/prismforwarding.html,yes,
 BuildingType,PrismForwarding.Intensity,LaserThickness,https://ares-developers.github.io/Ares-docs/new/prismforwarding.html,yes,
 BuildingType,Overpowerable,,https://ares-developers.github.io/Ares-docs/new/prismforwarding.html,vanilla,
@@ -59,7 +59,7 @@ PrismForwarding.SupportWeapon,Report,,https://ares-developers.github.io/Ares-doc
 PrismForwarding.SupportWeapon,IsLaser,,https://ares-developers.github.io/Ares-docs/new/prismforwarding.html,vanilla,
 PrismForwarding.SupportWeapon,IsElectricBolt,,https://ares-developers.github.io/Ares-docs/new/prismforwarding.html,vanilla,
 PrismForwarding.SupportWeapon,IsRadBeam,,https://ares-developers.github.io/Ares-docs/new/prismforwarding.html,vanilla,
-TechnoType,RadarJamRadius,,https://ares-developers.github.io/Ares-docs/new/radarjammers.html,yes,
+TechnoType,RadarJamRadius,,https://ares-developers.github.io/Ares-docs/new/radarjammers.html,yes,radar_jam PASS
 BuildingType,ReverseEngineersVictims,,https://ares-developers.github.io/Ares-docs/new/reverseengineerlogic.html,yes,
 BuildingType,SpyEffect.UndoReverseEngineer,,https://ares-developers.github.io/Ares-docs/new/reverseengineerlogic.html,yes,
 Building,SecretLab.PossibleBoons,,https://ares-developers.github.io/Ares-docs/new/secretlabs.html,yes,
@@ -78,17 +78,17 @@ Country,MenuText.Status,,https://ares-developers.github.io/Ares-docs/new/sidesco
 Country,RandomSelectionWeight,,https://ares-developers.github.io/Ares-docs/new/sidescountries.html,yes,
 Country,ListIndex,,https://ares-developers.github.io/Ares-docs/new/sidescountries.html,yes,
 Country,AI.PowerPlants,,https://ares-developers.github.io/Ares-docs/new/sidescountries.html,yes,
-Country,ParaDrop.Types,,https://ares-developers.github.io/Ares-docs/new/sidescountries.html,yes,
-Country,ParaDrop.Num,,https://ares-developers.github.io/Ares-docs/new/sidescountries.html,yes,
+Country,ParaDrop.Types,,https://ares-developers.github.io/Ares-docs/new/sidescountries.html,yes,country_paradrop PASS
+Country,ParaDrop.Num,,https://ares-developers.github.io/Ares-docs/new/sidescountries.html,yes,country_paradrop PASS
 Country,ParaDrop.Aircraft,,https://ares-developers.github.io/Ares-docs/new/sidescountries.html,yes,
 Country,Parachute.Anim,,https://ares-developers.github.io/Ares-docs/new/sidescountries.html,yes,
 Side,DefaultDisguise,,https://ares-developers.github.io/Ares-docs/new/sidescountries.html,yes,
-Side,Crew,,https://ares-developers.github.io/Ares-docs/new/sidescountries.html,yes,
+Side,Crew,,https://ares-developers.github.io/Ares-docs/new/sidescountries.html,yes,side_crew PASS
 Side,SurvivorDivisor,,https://ares-developers.github.io/Ares-docs/new/sidescountries.html,yes,
 Side,AI.BaseDefenses,,https://ares-developers.github.io/Ares-docs/new/sidescountries.html,yes,
 Side,AI.BaseDefenseCounts,,https://ares-developers.github.io/Ares-docs/new/sidescountries.html,yes,
-Side,ParaDrop.Types,[General]AllyParaDropInf,https://ares-developers.github.io/Ares-docs/new/sidescountries.html,yes,
-Side,ParaDrop.Num,[General]AllyParaDropNum,https://ares-developers.github.io/Ares-docs/new/sidescountries.html,yes,
+Side,ParaDrop.Types,[General]AllyParaDropInf,https://ares-developers.github.io/Ares-docs/new/sidescountries.html,yes,country_paradrop PASS
+Side,ParaDrop.Num,[General]AllyParaDropNum,https://ares-developers.github.io/Ares-docs/new/sidescountries.html,yes,country_paradrop PASS
 Side,ParaDrop.Aircraft,PDPLANE,https://ares-developers.github.io/Ares-docs/new/sidescountries.html,yes,
 Side,Parachute.Anim,PARACH,https://ares-developers.github.io/Ares-docs/new/sidescountries.html,yes,
 Side,Sidebar.MixFileIndex,,https://ares-developers.github.io/Ares-docs/new/sidescountries.html,yes,
@@ -97,22 +97,22 @@ Side,EVA.Tag,,https://ares-developers.github.io/Ares-docs/new/sidescountries.htm
 Projectile,SubjectToBuildings,,https://ares-developers.github.io/Ares-docs/new/solidbuildings.html,yes,
 BuildingArt,SolidHeight,,https://ares-developers.github.io/Ares-docs/new/solidbuildings.html,yes,
 BuildingType,SpyEffect.Custom,,https://ares-developers.github.io/Ares-docs/new/spybehavior.html,yes,spy_reveal_radar PASS
-BuildingType,SpyEffect.ResetRadar,,https://ares-developers.github.io/Ares-docs/new/spybehavior.html,yes,
+BuildingType,SpyEffect.ResetRadar,,https://ares-developers.github.io/Ares-docs/new/spybehavior.html,yes,spy_reset_radar PASS
 BuildingType,SpyEffect.RevealRadar,,https://ares-developers.github.io/Ares-docs/new/spybehavior.html,yes,spy_reveal_radar PASS
-BuildingType,SpyEffect.PowerOutageDuration,,https://ares-developers.github.io/Ares-docs/new/spybehavior.html,yes,
-BuildingType,SpyEffect.StolenMoneyAmount,,https://ares-developers.github.io/Ares-docs/new/spybehavior.html,yes,
+BuildingType,SpyEffect.PowerOutageDuration,,https://ares-developers.github.io/Ares-docs/new/spybehavior.html,yes,spy_power_outage PASS
+BuildingType,SpyEffect.StolenMoneyAmount,,https://ares-developers.github.io/Ares-docs/new/spybehavior.html,yes,spy_stolen_money PASS
 BuildingType,SpyEffect.StolenMoneyPercentage,,https://ares-developers.github.io/Ares-docs/new/spybehavior.html,yes,
-BuildingType,SpyEffect.ResetSuperweapons,,https://ares-developers.github.io/Ares-docs/new/spybehavior.html,yes,
-BuildingType,SpyEffect.StolenTechIndex,,https://ares-developers.github.io/Ares-docs/new/spybehavior.html,yes,
-TechnoType,Prerequisite.StolenTechs,,https://ares-developers.github.io/Ares-docs/new/spybehavior.html,yes,
+BuildingType,SpyEffect.ResetSuperweapons,,https://ares-developers.github.io/Ares-docs/new/spybehavior.html,yes,spy_reset_superweapons PASS
+BuildingType,SpyEffect.StolenTechIndex,,https://ares-developers.github.io/Ares-docs/new/spybehavior.html,yes,save_stolen_tech PASS
+TechnoType,Prerequisite.StolenTechs,,https://ares-developers.github.io/Ares-docs/new/spybehavior.html,yes,save_stolen_tech PASS
 BuildingType,SpyEffect.UnitVeterancy,,https://ares-developers.github.io/Ares-docs/new/spybehavior.html,yes,spy_veterancy PASS
-BuildingType,SpyEffect.RevealProduction,,https://ares-developers.github.io/Ares-docs/new/spybehavior.html,yes,
+BuildingType,SpyEffect.RevealProduction,,https://ares-developers.github.io/Ares-docs/new/spybehavior.html,yes,spy_reveal_production PASS
 SuperWeapon,SW.Range,,https://ares-developers.github.io/Ares-docs/new/superweapons.html,yes,
 SuperWeapon,SW.CreateRadarEvent,,https://ares-developers.github.io/Ares-docs/new/superweapons.html,yes,
 SuperWeapon,SW.AffectsHouse,team,https://ares-developers.github.io/Ares-docs/new/superweapons.html,yes,
 SuperWeapon,SW.AffectsTarget,,https://ares-developers.github.io/Ares-docs/new/superweapons.html,yes,
 SuperWeapon,SW.ShowCameo,yes,https://ares-developers.github.io/Ares-docs/new/superweapons.html,yes,
-SuperWeapon,SW.Deferment,,https://ares-developers.github.io/Ares-docs/new/superweapons.html,yes,
+SuperWeapon,SW.Deferment,,https://ares-developers.github.io/Ares-docs/new/superweapons.html,yes,save_sw_deferment PASS
 SuperWeapon,SW.PostDependent,,https://ares-developers.github.io/Ares-docs/new/superweapons.html,yes,
 SuperWeapon,SW.FireIntoShroud,yes,https://ares-developers.github.io/Ares-docs/new/superweapons.html,yes,
 SuperWeapon,SW.AutoFire,no,https://ares-developers.github.io/Ares-docs/new/superweapons.html,yes,
@@ -129,7 +129,7 @@ SuperWeapon,Cursor.HotSpot,,https://ares-developers.github.io/Ares-docs/new/supe
 SuperWeapon,NoCursor.Frame,,https://ares-developers.github.io/Ares-docs/new/superweapons.html,unread,
 SuperWeapon,SW.ChargeToDrainRatio,[General]ChargeToDrainRatio,https://ares-developers.github.io/Ares-docs/new/superweapons.html,yes,
 SuperWeapon,SW.Unstoppable,no,https://ares-developers.github.io/Ares-docs/new/superweapons.html,yes,
-SuperWeapon,Money.Amount,,https://ares-developers.github.io/Ares-docs/new/superweapons.html,yes,
+SuperWeapon,Money.Amount,,https://ares-developers.github.io/Ares-docs/new/superweapons.html,yes,sw_money_amount PASS
 SuperWeapon,Money.DrainAmount,,https://ares-developers.github.io/Ares-docs/new/superweapons.html,yes,
 SuperWeapon,Money.DrainDelay,,https://ares-developers.github.io/Ares-docs/new/superweapons.html,yes,
 SuperWeapon,SW.Animation,,https://ares-developers.github.io/Ares-docs/new/superweapons.html,yes,
@@ -139,7 +139,7 @@ SuperWeapon,SW.Sound,,https://ares-developers.github.io/Ares-docs/new/superweapo
 SuperWeapon,SW.ActivationSound,,https://ares-developers.github.io/Ares-docs/new/superweapons.html,yes,
 SuperWeapon,EVA.Detected,,https://ares-developers.github.io/Ares-docs/new/superweapons.html,yes,
 SuperWeapon,EVA.Ready,,https://ares-developers.github.io/Ares-docs/new/superweapons.html,yes,
-SuperWeapon,EVA.Activated,,https://ares-developers.github.io/Ares-docs/new/superweapons.html,yes,
+SuperWeapon,EVA.Activated,,https://ares-developers.github.io/Ares-docs/new/superweapons.html,yes,sw_eva_activated PASS
 SuperWeapon,EVA.Impatient,,https://ares-developers.github.io/Ares-docs/new/superweapons.html,yes,
 SuperWeapon,EVA.InsufficientFunds,EVA_InsufficientFunds,https://ares-developers.github.io/Ares-docs/new/superweapons.html,yes,
 SuperWeapon,Message.Detected,,https://ares-developers.github.io/Ares-docs/new/superweapons.html,yes,
@@ -160,9 +160,9 @@ SuperWeapon,Light.Ambient,,https://ares-developers.github.io/Ares-docs/new/super
 SuperWeapon,Light.Red,,https://ares-developers.github.io/Ares-docs/new/superweapons.html,yes,
 SuperWeapon,Light.Green,,https://ares-developers.github.io/Ares-docs/new/superweapons.html,yes,
 SuperWeapon,Light.Blue,,https://ares-developers.github.io/Ares-docs/new/superweapons.html,yes,
-SuperWeapon,SW.Damage,[General]LightningDamage,https://ares-developers.github.io/Ares-docs/new/superweapons.html,yes,
-SuperWeapon,SW.Warhead,[General]LightningWarhead,https://ares-developers.github.io/Ares-docs/new/superweapons.html,yes,
-SuperWeapon,Lightning.Duration,[General]LightningStormDuration,https://ares-developers.github.io/Ares-docs/new/superweapons.html,yes,
+SuperWeapon,SW.Damage,[General]LightningDamage,https://ares-developers.github.io/Ares-docs/new/superweapons.html,yes,save_sw_deferment PASS
+SuperWeapon,SW.Warhead,[General]LightningWarhead,https://ares-developers.github.io/Ares-docs/new/superweapons.html,yes,save_sw_deferment PASS
+SuperWeapon,Lightning.Duration,[General]LightningStormDuration,https://ares-developers.github.io/Ares-docs/new/superweapons.html,yes,sw_lightning_duration PASS
 SuperWeapon,Lightning.RadarOutage,[General]LightningStormDuration,https://ares-developers.github.io/Ares-docs/new/superweapons.html,yes,
 SuperWeapon,Lightning.RadarOutageAffects,enemies,https://ares-developers.github.io/Ares-docs/new/superweapons.html,yes,
 SuperWeapon,Lightning.HitDelay,[General]LightningHitDelay,https://ares-developers.github.io/Ares-docs/new/superweapons.html,yes,
@@ -189,7 +189,7 @@ SuperWeapon,Dominator.SecondAnim,[General]DominatorSecondAnim,https://ares-devel
 SuperWeapon,Dominator.SecondAnimHeight,0,https://ares-developers.github.io/Ares-docs/new/superweapons.html,yes,
 SuperWeapon,Dominator.FireAtPercentage,[General]DominatorFireAtPercentage,https://ares-developers.github.io/Ares-docs/new/superweapons.html,yes,
 SuperWeapon,Dominator.ControlAnim,[CombatDamage]PermaControlledAnimationType,https://ares-developers.github.io/Ares-docs/new/superweapons.html,yes,
-SuperWeapon,Dominator.Capture,yes,https://ares-developers.github.io/Ares-docs/new/superweapons.html,yes,
+SuperWeapon,Dominator.Capture,yes,https://ares-developers.github.io/Ares-docs/new/superweapons.html,yes,sw_dominator_capture PASS
 SuperWeapon,Dominator.Ripple,yes,https://ares-developers.github.io/Ares-docs/new/superweapons.html,yes,
 SuperWeapon,Dominator.CaptureMindControlled,yes,https://ares-developers.github.io/Ares-docs/new/superweapons.html,yes,
 SuperWeapon,Dominator.CapturePermaMindControlled,yes,https://ares-developers.github.io/Ares-docs/new/superweapons.html,yes,
@@ -204,19 +204,19 @@ SuperWeapon,Chronosphere.AffectsIronCurtain,no,https://ares-developers.github.io
 SuperWeapon,Chronosphere.AffectsUnwarpable,yes,https://ares-developers.github.io/Ares-docs/new/superweapons.html,yes,
 SuperWeapon,Chronosphere.AffectsUndeployable,no,https://ares-developers.github.io/Ares-docs/new/superweapons.html,yes,
 SuperWeapon,Chronosphere.BlowUnplaceable,yes,https://ares-developers.github.io/Ares-docs/new/superweapons.html,yes,
-SuperWeapon,Protect.Duration,[General]ForceShieldDuration,https://ares-developers.github.io/Ares-docs/new/superweapons.html,yes,
+SuperWeapon,Protect.Duration,[General]ForceShieldDuration,https://ares-developers.github.io/Ares-docs/new/superweapons.html,yes,sw_protect_duration PASS
 SuperWeapon,Protect.PowerOutage,[General]ForceShieldBlackoutDuration,https://ares-developers.github.io/Ares-docs/new/superweapons.html,yes,
 SuperWeapon,Protect.PlayFadeSoundTime,[General]ForceShieldPlayFadeSoundTime,https://ares-developers.github.io/Ares-docs/new/superweapons.html,yes,
 SuperWeapon,Mutate.Explosion,[General]MutateExplosion,https://ares-developers.github.io/Ares-docs/new/superweapons.html,yes,mutate_explosion PASS
 SuperWeapon,Mutate.IgnoreCyborg,no,https://ares-developers.github.io/Ares-docs/new/superweapons.html,yes,mutate_ignore PASS
 SuperWeapon,Mutate.IgnoreNotHuman,no,https://ares-developers.github.io/Ares-docs/new/superweapons.html,yes,mutate_ignore PASS
-SuperWeapon,Mutate.KillNatural,yes,https://ares-developers.github.io/Ares-docs/new/superweapons.html,yes,mutate_kill_natural FAIL
-SuperWeapon,ParaDrop.Types,AmerParaDropInf=,https://ares-developers.github.io/Ares-docs/new/superweapons.html,yes,
-SuperWeapon,ParaDrop.Num,AmerParaDropNum=,https://ares-developers.github.io/Ares-docs/new/superweapons.html,yes,
+SuperWeapon,Mutate.KillNatural,yes,https://ares-developers.github.io/Ares-docs/new/superweapons.html,yes,mutate_kill_natural PASS
+SuperWeapon,ParaDrop.Types,AmerParaDropInf=,https://ares-developers.github.io/Ares-docs/new/superweapons.html,yes,country_paradrop PASS
+SuperWeapon,ParaDrop.Num,AmerParaDropNum=,https://ares-developers.github.io/Ares-docs/new/superweapons.html,yes,country_paradrop PASS
 SuperWeapon,ParaDrop.Aircraft,,https://ares-developers.github.io/Ares-docs/new/superweapons.html,yes,
 SuperWeapon,ParaDrop.Count,1,https://ares-developers.github.io/Ares-docs/new/superweapons.html,composed,
 SuperWeapon,SpyPlane.Type,SPYP,https://ares-developers.github.io/Ares-docs/new/superweapons.html,yes,
-SuperWeapon,SpyPlane.Count,,https://ares-developers.github.io/Ares-docs/new/superweapons.html,yes,
+SuperWeapon,SpyPlane.Count,,https://ares-developers.github.io/Ares-docs/new/superweapons.html,yes,sw_spyplane_count PASS
 SuperWeapon,SpyPlane.Mission,,https://ares-developers.github.io/Ares-docs/new/superweapons.html,yes,
 SuperWeapon,SonarPulse.Delay,60,https://ares-developers.github.io/Ares-docs/new/superweapons.html,composed,
 SuperWeapon,Deliver.Types,,https://ares-developers.github.io/Ares-docs/new/superweapons.html,yes,deliver_buildups PASS
@@ -235,24 +235,24 @@ BuildingType,Rubble.Intact,,https://ares-developers.github.io/Ares-docs/new/urba
 BuildingType,IsTrench,,https://ares-developers.github.io/Ares-docs/new/urbancombattrenches.html,yes,
 BuildingType,CanBeOccupiedBy,,https://ares-developers.github.io/Ares-docs/new/urbancombattrenches.html,yes,uc_can_be_occupied_by PASS
 Warhead,IronCurtain.Duration,0,https://ares-developers.github.io/Ares-docs/new/warheads.html,yes,ironcurtain_duration PASS
-TechnoType,IronCurtain.Modifier,100%,https://ares-developers.github.io/Ares-docs/new/warheads.html,yes,
-Warhead,MindControl.Permanent,,https://ares-developers.github.io/Ares-docs/new/warheads.html,yes,
-Warhead,Ripple.Radius,,https://ares-developers.github.io/Ares-docs/new/warheads.html,yes,
+TechnoType,IronCurtain.Modifier,100%,https://ares-developers.github.io/Ares-docs/new/warheads.html,yes,ironcurtain_modifier PASS
+Warhead,MindControl.Permanent,,https://ares-developers.github.io/Ares-docs/new/warheads.html,yes,mindcontrol_permanent PASS
+Warhead,Ripple.Radius,,https://ares-developers.github.io/Ares-docs/new/warheads.html,yes,ripple_radius PASS
 Warhead,Deployed.Damage,,https://ares-developers.github.io/Ares-docs/new/warheads.html,alias:Damage.Deployed,
-Warhead,AffectsEnemies,,https://ares-developers.github.io/Ares-docs/new/warheads.html,yes,
+Warhead,AffectsEnemies,,https://ares-developers.github.io/Ares-docs/new/warheads.html,yes,affects_enemies_no PASS
 Warhead,Malicious,yes,https://ares-developers.github.io/Ares-docs/new/warheads.html,yes,malicious PASS
 Warhead,InfDeathAnim,,https://ares-developers.github.io/Ares-docs/new/warheads.html,yes,
-Warhead,PreImpactAnim,NUKEBALL,https://ares-developers.github.io/Ares-docs/new/warheads.html,yes,
-Weapon,Beam.Color,[AudioVisual]ChronoBeamColor,https://ares-developers.github.io/Ares-docs/new/weapons.html,yes,
+Warhead,PreImpactAnim,NUKEBALL,https://ares-developers.github.io/Ares-docs/new/warheads.html,yes,pre_impact_anim PASS
+Weapon,Beam.Color,[AudioVisual]ChronoBeamColor,https://ares-developers.github.io/Ares-docs/new/weapons.html,yes,rad_beam_keys PASS
 Weapon,Beam.IsHouseColor,,https://ares-developers.github.io/Ares-docs/new/weapons.html,yes,
-Weapon,Beam.Duration,,https://ares-developers.github.io/Ares-docs/new/weapons.html,yes,
-Weapon,Beam.Amplitude,,https://ares-developers.github.io/Ares-docs/new/weapons.html,yes,
-Weapon,Bolt.Color1,,https://ares-developers.github.io/Ares-docs/new/weapons.html,yes,
-Weapon,Bolt.Color2,,https://ares-developers.github.io/Ares-docs/new/weapons.html,yes,
-Weapon,Bolt.Color3,,https://ares-developers.github.io/Ares-docs/new/weapons.html,yes,
-Weapon,Wave.IsLaser,,https://ares-developers.github.io/Ares-docs/new/weapons.html,yes,
-Weapon,Wave.IsBigLaser,,https://ares-developers.github.io/Ares-docs/new/weapons.html,yes,
-Weapon,Wave.Color,,https://ares-developers.github.io/Ares-docs/new/weapons.html,yes,
+Weapon,Beam.Duration,,https://ares-developers.github.io/Ares-docs/new/weapons.html,yes,rad_beam_keys PASS
+Weapon,Beam.Amplitude,,https://ares-developers.github.io/Ares-docs/new/weapons.html,yes,rad_beam_keys PASS
+Weapon,Bolt.Color1,,https://ares-developers.github.io/Ares-docs/new/weapons.html,yes,bolt_colors PASS
+Weapon,Bolt.Color2,,https://ares-developers.github.io/Ares-docs/new/weapons.html,yes,bolt_colors PASS
+Weapon,Bolt.Color3,,https://ares-developers.github.io/Ares-docs/new/weapons.html,yes,bolt_colors PASS
+Weapon,Wave.IsLaser,,https://ares-developers.github.io/Ares-docs/new/weapons.html,yes,wave_is_laser PASS
+Weapon,Wave.IsBigLaser,,https://ares-developers.github.io/Ares-docs/new/weapons.html,yes,wave_big_laser PASS
+Weapon,Wave.Color,,https://ares-developers.github.io/Ares-docs/new/weapons.html,yes,wave_color PASS
 Weapon,Wave.IsHouseColor,,https://ares-developers.github.io/Ares-docs/new/weapons.html,yes,wave_house_color PASS
 Weapon,Wave.ReverseAgainstVehicles,,https://ares-developers.github.io/Ares-docs/new/weapons.html,yes,
 Weapon,Wave.ReverseAgainstBuildings,,https://ares-developers.github.io/Ares-docs/new/weapons.html,yes,
@@ -261,26 +261,26 @@ Weapon,Wave.ReverseAgainstAircraft,,https://ares-developers.github.io/Ares-docs/
 Weapon,Wave.ReverseAgainstOthers,,https://ares-developers.github.io/Ares-docs/new/weapons.html,yes,
 Weapon,AmbientDamage,,https://ares-developers.github.io/Ares-docs/new/weapons.html,vanilla,ambient_damage PASS
 Weapon,Warhead,,https://ares-developers.github.io/Ares-docs/new/weapons.html,yes,
-Weapon,IvanBomb.Warhead,,https://ares-developers.github.io/Ares-docs/new/weapons.html,yes,
-Weapon,IvanBomb.Damage,,https://ares-developers.github.io/Ares-docs/new/weapons.html,yes,
+Weapon,IvanBomb.Warhead,,https://ares-developers.github.io/Ares-docs/new/weapons.html,yes,ivan_bomb_keys PASS
+Weapon,IvanBomb.Damage,,https://ares-developers.github.io/Ares-docs/new/weapons.html,yes,ivan_bomb_keys PASS
 Weapon,IvanBomb.Detachable,,https://ares-developers.github.io/Ares-docs/new/weapons.html,yes,
 Weapon,IvanBomb.DestroysBridges,,https://ares-developers.github.io/Ares-docs/new/weapons.html,yes,
-Weapon,IvanBomb.Delay,,https://ares-developers.github.io/Ares-docs/new/weapons.html,yes,
+Weapon,IvanBomb.Delay,,https://ares-developers.github.io/Ares-docs/new/weapons.html,yes,ivan_bomb_keys PASS
 Weapon,IvanBomb.AttachSound,,https://ares-developers.github.io/Ares-docs/new/weapons.html,yes,
 Weapon,IvanBomb.Image,,https://ares-developers.github.io/Ares-docs/new/weapons.html,yes,
 Weapon,IvanBomb.FlickerRate,,https://ares-developers.github.io/Ares-docs/new/weapons.html,yes,
-Weapon,LaserThickness,,https://ares-developers.github.io/Ares-docs/new/weapons.html,yes,
+Weapon,LaserThickness,,https://ares-developers.github.io/Ares-docs/new/weapons.html,yes,laser_thickness PASS
 VehicleType,WaterImage,,https://ares-developers.github.io/Ares-docs/restored/amphibiousimagechanges.html,yes,
 WaterImage,Image,,https://ares-developers.github.io/Ares-docs/restored/amphibiousimagechanges.html,vanilla,
 Warhead,EMP.Duration,,https://ares-developers.github.io/Ares-docs/restored/emp.html,yes,emp_duration PASS
-TechnoType,ImmuneToEMP,,https://ares-developers.github.io/Ares-docs/restored/emp.html,yes,
-TechnoType,EMP.Modifier,100%,https://ares-developers.github.io/Ares-docs/restored/emp.html,yes,
+TechnoType,ImmuneToEMP,,https://ares-developers.github.io/Ares-docs/restored/emp.html,yes,emp_immune PASS
+TechnoType,EMP.Modifier,100%,https://ares-developers.github.io/Ares-docs/restored/emp.html,yes,emp_modifier_threshold PASS
 General,EngineerCaptureLevel,,https://ares-developers.github.io/Ares-docs/restored/multiengineer.html,vanilla,
 General,EngineerDamage,,https://ares-developers.github.io/Ares-docs/restored/multiengineer.html,yes,
 General,EngineerAlwaysCaptureTech,,https://ares-developers.github.io/Ares-docs/restored/multiengineer.html,yes,
 UISettings,AllowMultiEngineer,no,https://ares-developers.github.io/Ares-docs/restored/multiengineercheckbox.html,yes,
 Unit,HasSpotlight,,https://ares-developers.github.io/Ares-docs/restored/spotlights.html,yes,spotlight_unit PASS
-Unit,Spotlight.StartHeight,,https://ares-developers.github.io/Ares-docs/restored/spotlights.html,yes,
+Unit,Spotlight.StartHeight,,https://ares-developers.github.io/Ares-docs/restored/spotlights.html,yes,spotlight_start_height PASS
 Unit,Spotlight.Distance,,https://ares-developers.github.io/Ares-docs/restored/spotlights.html,yes,spotlight_unit PASS
 Unit,Spotlight.AttachedTo,,https://ares-developers.github.io/Ares-docs/restored/spotlights.html,yes,spotlight_unit PASS
 Unit,Spotlight.DisableRed,,https://ares-developers.github.io/Ares-docs/restored/spotlights.html,yes,spotlight_unit PASS
