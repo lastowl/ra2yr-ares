@@ -909,7 +909,7 @@
   {
    "file": "src/building.cpp",
    "old": "\t\t\tnew AnimClass(AnimTypes[Anim_From_Name(\"PULSBALL\")], Fire_Coord(0, Coord(0, 0, 0)));\n\t\t\tStatus = FIRE;\n\t\t\treturn 32;\n",
-   "new": "\t\t{\n\t\t\tAnimTypeClass const * ball = AnimTypes[Anim_From_Name(\"PULSBALL\")];\n\t\t\tint delay = 32;\n\t\t\tif (ares::enabled) ares::pulse_ball(this, ball, delay);\n\t\t\tif (ball != NULL) new AnimClass(ball, Fire_Coord(0, Coord(0, 0, 0)));\n\t\t\tStatus = FIRE;\n\t\t\treturn delay;\n\t\t}\n",
+   "new": "\t\t{\n\t\t\tAnimType ball_index = Anim_From_Name(\"PULSBALL\");\n\t\t\tAnimTypeClass const * ball = ball_index >= 0 && ball_index < AnimTypes.Count() ? AnimTypes[ball_index] : NULL;   /* a mod without PULSBALL: no ball, not AnimTypes[-1] */\n\t\t\tint delay = 32;\n\t\t\tif (ares::enabled) ares::pulse_ball(this, ball, delay);\n\t\t\tif (ball != NULL) new AnimClass(ball, Fire_Coord(0, Coord(0, 0, 0)));\n\t\t\tStatus = FIRE;\n\t\t\treturn delay;\n\t\t}\n",
    "why": "Ares's Type=EMPulse superweapons (ares_super.cpp): the cannon's own target, EMPulse.PulseBall/PulseDelay."
   },
   {
