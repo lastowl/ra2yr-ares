@@ -4,7 +4,8 @@
 WeaponTypeClass::From_Name("ChemLauncher"), anim_named("SMOKEY"), ...) against a mod's own rules and
 art INIs, and lists each name the mod does not define with every place in the code that uses it.
 
-A missing name makes From_Name answer -1; code that indexes a type list with it unchecked
+A name is defined when the rules INI's type list holds it or any rules or art setting names it (the game
+makes a type for each name it reads). A missing name makes From_Name answer -1; code that indexes a type list with it unchecked
 (AnimTypes[-1]) reads a junk pointer and crashes (the user's iPad, 2026-12-20: Mental Omega has no
 PULSBALL, and its pulse cannons crashed the game). Each place listed is marked "checked" when the
 lines after the lookup test the index (or the helper does), else "UNCHECKED": those are the ones
@@ -66,12 +67,21 @@ def sections(raw):
     return secs
 
 
-def defined(rules, kind, name):
+def referenced(secs, name):
+    """Any setting naming it (Weapon=, Explosion=, Next=, ...): the game makes a type for a name it reads
+    (Find_Or_Make), so a name outside the type list is still defined when something refers to it."""
+    n = name.upper()
+    return any(n in [p.strip() for p in v.split(',')] for vals in secs.values() for v in vals)
+
+
+def defined(rules, art, kind, name):
     n = name.upper()
     if kind == 'Weapon':
         return n in rules
     key = LISTS.get(kind)
-    return None if key is None else n in set(rules.get(key, []))
+    if key is None:
+        return None
+    return n in set(rules.get(key, [])) or referenced(rules, name) or (kind == 'Anim' and referenced(art, name))
 
 
 def checked(lines, i, name):
@@ -120,6 +130,8 @@ def main():
         print('no %s in %s (loose or in its MIX archives)' % (rules_name, folder))
         return 1
     rules = sections(raw)
+    art_raw = ini_text(folder, art_name)
+    art = sections(art_raw) if art_raw else {}
     uses = collections.defaultdict(list)
     for src in srcs:
         for path in sorted(glob.glob(os.path.join(src, '**', '*.c*'), recursive=True)):
@@ -132,7 +144,7 @@ def main():
                                                      checked(lines, i, m.group(4))))
     missing = unknown = 0
     for (kind, name), where in sorted(uses.items()):
-        ok = defined(rules, kind, name)
+        ok = defined(rules, art, kind, name)
         if ok is None:
             unknown += 1
             continue

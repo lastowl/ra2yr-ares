@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Reads Red Alert 2 / Yuri's Revenge MIX archives (pure Python, no packages): lists them and
-extracts files by name, for reading a mod's rules. Unencrypted archives work (Mental Omega's); the
-encrypted-index path does not decode correctly yet (an index whose entries fall outside the file is refused), (Mental Omega keeps RULESMO.INI in its
-EXPANDMO*.MIX). The index of an encrypted MIX is Blowfish-encrypted, its key RSA-encrypted with
+extracts files by name, for reading a mod's rules. Unencrypted archives (Mental Omega's: RULESMO.INI is in its
+EXPANDMO*.MIX) and encrypted ones (the game's own RA2MD.MIX, EXPANDMD01.MIX) both work. The index of an encrypted MIX is Blowfish-encrypted, its key RSA-encrypted with
 Westwood's public key, as XCC Utilities and OpenRA document.
 
     mixtool.py list <file.mix> [name ...]       ids, sizes, and the names given that are present
@@ -80,12 +79,12 @@ class Blowfish:
         return l ^ self.p[0], r ^ self.p[1]
 
     def decrypt(self, data):
-        """Westwood's form: each 8-byte block as two little-endian words."""
+        """Standard Blowfish: each 8-byte block as two big-endian words (as OpenRA's SwapBytes does)."""
         out = bytearray()
         for i in range(0, len(data) - len(data) % 8, 8):
-            l, r = struct.unpack_from('<II', data, i)
+            l, r = struct.unpack_from('>II', data, i)
             l, r = self._dec(l, r)
-            out += struct.pack('<II', l, r)
+            out += struct.pack('>II', l, r)
         return bytes(out)
 
 
