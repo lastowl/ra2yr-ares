@@ -12,6 +12,7 @@
 #include <stdlib.h>
 #include "always.h"
 #include "ccini.h"
+#include "globals.h"
 #include "animtype.h"
 #include "house.h"
 #include "techno.h"
@@ -75,10 +76,20 @@ void warhead_read_rules(CCINIClass &ini)
     weapons_read_rules(ini);
 }
 
-// TechnoClass::Take_Damage's AffectsAllies test, as Antares WarheadTypeExt::CanAffectTarget replaces it.
+// TechnoClass::Take_Damage's AffectsAllies test, as Antares WarheadTypeExt::CanAffectTarget replaces it. The attacking
+// house is used only when it is one of the game's houses: gamemd.exe never reads it on some damage paths (a particle
+// system's gas hands its OwnerHouse on, which a loaded save left stale until partsys.cpp's fixup), so a pointer that is
+// not a house reads as no attacker, as the original test does without a source.
+static bool is_house(HouseClass const *house)
+{
+    for (int i = 0; i < Houses.Count(); ++i)
+        if (Houses[i] == house) return true;
+    return false;
+}
+
 bool warhead_can_affect(WarheadTypeClass const *warhead, TechnoClass const *target, HouseClass *source)
 {
-    if (!warhead || !target || !source) return true;
+    if (!warhead || !target || !source || !is_house(source)) return true;
     WarheadMore *ext = exts.find(warhead);
     if (source == target->House) return ext && ext->affects_owner >= 0 ? ext->affects_owner != 0 : warhead->AffectsAllies;
     if (target->House && source->Is_Ally(target->House)) return warhead->AffectsAllies;
