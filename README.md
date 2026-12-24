@@ -23,14 +23,19 @@ play.
 
 ## Building
 
-The build option this uses (`RA2_YR_EXTENSION`) is not in upstream redalert2-modern: its maintainer
-prefers not to carry a switch whose purpose is a combination that can't be distributed (see the licence
-note above). It lives on the `mod-support` branch of
-[lastowl/redalert2-modern](https://github.com/lastowl/redalert2-modern/tree/mod-support), which is kept
-up to date with upstream. Clone it, and this repository next to it, then build with Ares:
+Mods without Ares, and map packs, work in upstream
+[meastes/redalert2-modern](https://github.com/meastes/redalert2-modern) as they are: its Mods screen imports them
+(.zip or .rar), with map packs and game modes. Either repository will do for those.
+
+Ares mods (Mental Omega, Red Resurrection and the like) need this extension built in, and the build option it uses
+(`RA2_YR_EXTENSION`) is not in upstream: its maintainer prefers not to carry a switch whose purpose is a combination
+that can't be distributed (see the licence note above), and upstream's Mods screen turns Ares mods away. The option
+lives on the `main` branch of [lastowl/redalert2-modern](https://github.com/lastowl/redalert2-modern), which also
+carries the fixes these mods have needed and takes upstream's useful fixes as they come. Clone it, and this
+repository next to it, then build with Ares:
 
 ```sh
-git clone -b mod-support https://github.com/lastowl/redalert2-modern
+git clone https://github.com/lastowl/redalert2-modern
 git clone https://github.com/lastowl/ra2yr-ares
 cd redalert2-modern
 ./build.sh mac-one -DRA2_WITH_ARES=ON            # macOS
