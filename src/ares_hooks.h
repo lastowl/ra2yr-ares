@@ -236,6 +236,8 @@ bool bullet_unlimbo(BulletClass &bullet, Coord const &coord);
 // ares_prereq.cpp: [GenericPrerequisites] (codes -7 and below in a Prerequisite= list).
 int generic_prereq_code(CCINIClass const & ini, char const * name);
 bool house_owns_generic(HouseClass const * house, int code);
+char const * generic_prereq_name(int code);
+void generic_prereqs_after_load(CCINIClass &ini);   // Load_Game: the group codes the saved lists use
 bool list_has_generic(int code, DynamicVectorClass<BuildingTypeClass const *> & owned, int count);
 // ares_side.cpp: [<Side>] Sidebar.MixFileIndex (Prep_For_Side: -2 the game's pick) and Sidebar.YuriFileNames (-1 the game's test).
 int side_sidebar_disk(int side);

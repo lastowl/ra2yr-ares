@@ -111,6 +111,7 @@ void after_load()
     tunnel_clear(); bldfix_after_load(); urban_after_load(); technohooks_after_load(); bugfix2_after_load();
     fx_after_load();
     if (!RuleINI) return;
+    generic_prereqs_after_load(*RuleINI);   // first: read_rules_keys below names groups by these codes
     super_clear();
     read_rules_keys(*RuleINI);
     // The game mode's INI (skirmish and multiplayer: KEYMODE.INI of the key tests, a mod's game modes) was read
